@@ -1,10 +1,10 @@
 # E-Commerce Data Intelligence Platform
 
-> End-to-End Data Engineering, Analytics, Business Intelligence & Machine Learning.
+> End-to-End Data Engineering, Analytics, Business Intelligence, Machine Learning & API.
 
-This portfolio project turns the public Brazilian Olist e-commerce dataset into a documented data intelligence platform: raw CSV files are profiled, transformed into typed Parquet datasets, loaded into a PostgreSQL dimensional warehouse, exposed through validated SQL views and Power BI dashboards, and used in an experimental delivery-delay modeling study.
+This portfolio project turns the public Brazilian Olist e-commerce dataset into a documented data intelligence platform: raw CSV files are profiled, transformed into typed Parquet datasets, loaded into a PostgreSQL dimensional warehouse, exposed through validated SQL views, Power BI dashboards, and a read-only FastAPI Analytics API, and used in an experimental delivery-delay modeling study.
 
-Phases 1 through 5 are complete. The Machine Learning work is experimentally complete, but its final candidate did not demonstrate sufficient generalization and is **not ready for production**. FastAPI, React, orchestration, and production monitoring remain planned work.
+Phases 1 through 5 are complete, and Phase 6 is implemented through the validated Phase 6.3 Analytics API. The Machine Learning work is experimentally complete, but its final candidate did not demonstrate sufficient generalization and is **not ready for production**. The experimental ML API, React interface, orchestration, and production monitoring remain planned work.
 
 ## Table of Contents
 
@@ -19,28 +19,30 @@ Phases 1 through 5 are complete. The Machine Learning work is experimentally com
 9. [Phase 3 — PostgreSQL Data Warehouse](#phase-3--postgresql-data-warehouse)
 10. [Phase 4 — SQL Analytics & Power BI](#phase-4--sql-analytics--power-bi)
 11. [Phase 5 — Machine Learning](#phase-5--machine-learning)
-12. [Key Business Metrics](#key-business-metrics)
-13. [Repository Structure](#repository-structure)
-14. [Getting Started](#getting-started)
-15. [Testing & Validation](#testing--validation)
-16. [Current Status & Roadmap](#current-status--roadmap)
-17. [Project Documentation](#project-documentation)
-18. [Maintaining This README](#maintaining-this-readme)
-19. [Conclusion](#conclusion)
+12. [Phase 6 — FastAPI Analytics](#phase-6--fastapi-analytics)
+13. [Key Business Metrics](#key-business-metrics)
+14. [Repository Structure](#repository-structure)
+15. [Getting Started](#getting-started)
+16. [Testing & Validation](#testing--validation)
+17. [Current Status & Roadmap](#current-status--roadmap)
+18. [Project Documentation](#project-documentation)
+19. [Maintaining This README](#maintaining-this-readme)
+20. [Conclusion](#conclusion)
 
 ## Project Overview
 
 Olist operated an online marketplace connecting customers and sellers across Brazil. Its public dataset describes orders, products, sellers, customers, payments, reviews, delivery events, and geolocation data.
 
-This project uses those operational records to build a traceable decision-support workflow. It addresses five questions:
+This project uses those operational records to build a traceable decision-support workflow. It addresses six questions:
 
 - How reliable are the source data, identifiers, timestamps, and relationships?
 - How can the raw files be transformed without losing valid business events?
 - How should multiple business grains be modeled and reconciled in PostgreSQL?
 - How can commercial, seller, delivery, and customer-experience indicators be presented accurately in Power BI?
 - Can delivery delays be ranked from information available at order creation, under strict temporal validation?
+- How can validated analytics be exposed safely through a typed, read-only HTTP API?
 
-The repository includes the code, tests, contracts, and documentation for the experimental ML study. Generated datasets and model artifacts remain local and are excluded from Git. No inference service or operational alerting system has been implemented.
+The repository includes the code, tests, contracts, and documentation for the experimental ML study and the read-only Analytics API. Generated datasets and model artifacts remain local and are excluded from Git. No ML inference service or operational alerting system has been implemented.
 
 ## Project Objectives
 
@@ -54,6 +56,7 @@ The repository includes the code, tests, contracts, and documentation for the ex
 - Build leakage-aware ML datasets and feature contracts for delivery-delay prediction.
 - Evaluate an experimental candidate with temporal backtesting and one locked final holdout.
 - Document negative generalization and production-readiness decisions as first-class outcomes.
+- Expose the seven validated analytics views through a secure, typed FastAPI interface.
 
 ## End-to-End Architecture
 
@@ -69,12 +72,13 @@ flowchart LR
     E --> I["Versioned ML datasets<br/>feature contracts"]
     I --> J["Temporal training and backtesting<br/>scikit-learn"]
     J --> K["Frozen experimental results<br/>not production-ready"]
-    E -. "planned" .-> L["FastAPI analytics<br/>and experimental ML API"]
+    F --> L["FastAPI Analytics API<br/>read-only"]
+    K -. "planned" .-> O["Experimental ML API<br/>metadata only"]
     L -. "planned" .-> M["React dashboards"]
     B -. "planned" .-> N["Airflow orchestration<br/>and monitoring"]
 
     classDef planned fill:#f5f5f5,stroke:#777,stroke-dasharray:5 5;
-    class L,M,N planned;
+    class M,N,O planned;
 ```
 
 The layers deliberately remain separate. Staging preserves the ETL outputs, the `dw` schema stores atomic dimensional facts, and the `analytics` schema exposes purpose-built aggregates for Business Intelligence. The analytics views have different grains and are not connected through unproven relationships in Power BI.
@@ -89,9 +93,10 @@ The layers deliberately remain separate. Staging preserves the ETL outputs, the 
 | Data warehouse and analytics | PostgreSQL, SQL |
 | Business Intelligence | Power BI Desktop, DAX, PBIP, PBIR, TMDL |
 | Machine Learning | scikit-learn, SciPy, joblib, temporal backtesting |
+| Backend API | FastAPI, Pydantic v2, SQLAlchemy 2.x Core, Psycopg 3, Uvicorn, HTTPX |
 | Version control | Git, GitHub |
 
-The repository does not currently implement Docker, Airflow, a CI/CD pipeline, FastAPI, React, or a production inference service.
+The repository does not currently implement Docker, Airflow, a CI/CD pipeline, React, an experimental ML API, or a production inference service.
 
 ## Dataset
 
@@ -122,7 +127,7 @@ Important source-data characteristics include missing delivery timestamps, spars
 | Phase 3 | PostgreSQL Data Warehouse | Completed | [Technical report](docs/PHASE_3_DATA_WAREHOUSE.md) |
 | Phase 4 | SQL Analytics & Business Intelligence | Completed | [Technical report](docs/PHASE_4_SQL_ANALYTICS_BI.md) |
 | Phase 5 | Machine Learning — Delivery Delay Prediction | Completed — Experimental | [Consolidated report](docs/PHASE_5_MACHINE_LEARNING.md) |
-| Phase 6 | FastAPI Analytics & Experimental ML API | Planned | — |
+| Phase 6 | FastAPI Analytics & Experimental ML API | Completed through Phase 6.3 — Analytics only | [Analytics API validation](docs/PHASE_6_3_API_VALIDATION.md) |
 | Phase 7 | React Dashboard | Planned | — |
 | Phase 8 | Orchestration & Monitoring | Planned | — |
 
@@ -287,6 +292,34 @@ The experimental procedure is technically valid, but generalization is insuffici
 
 See the [consolidated Phase 5 report](docs/PHASE_5_MACHINE_LEARNING.md) and the [documentation audit](docs/PHASE_5_DOCUMENTATION_AUDIT.md).
 
+## Phase 6 — FastAPI Analytics
+
+Phase 6 is implemented through Phase 6.3 as a local, read-only Analytics API. It reuses the validated PostgreSQL `analytics` views instead of rebuilding KPI logic in Python. A dedicated `ecommerce_api_readonly` role is restricted to `CONNECT`, schema `USAGE`, and `SELECT` on the seven approved views.
+
+The modular backend uses FastAPI, Pydantic v2, SQLAlchemy 2.x Core, Psycopg 3, a bounded synchronous connection pool, explicit timeouts, centralized error contracts, restrictive CORS, and structured logging. Application startup creates a lazy engine without opening a connection, and shutdown disposes the pool.
+
+The versioned API exposes two health endpoints and seven analytical resources:
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/v1/health/live` | Process liveness without a PostgreSQL query |
+| `GET /api/v1/health/ready` | PostgreSQL readiness through `SELECT 1` |
+| `GET /api/v1/analytics/overview` | Global commercial, delivery, and satisfaction KPIs |
+| `GET /api/v1/analytics/sales/monthly` | Monthly sales and order trends |
+| `GET /api/v1/analytics/categories` | Paginated category performance |
+| `GET /api/v1/analytics/sellers` | Paginated seller performance |
+| `GET /api/v1/analytics/delivery/monthly` | Monthly delivery outcomes |
+| `GET /api/v1/analytics/reviews/monthly` | Monthly customer-review indicators |
+| `GET /api/v1/analytics/delivery-satisfaction` | Satisfaction by delivery status |
+
+Monetary and other PostgreSQL `numeric` values are serialized as exact strings, percentages retain the SQL 0–100 scale, dates use ISO format, and SQL `NULL` remains JSON `null`. Query parameters are typed, sort fields are allowlisted, and pagination is bounded.
+
+The nine HTTP endpoints were tested against the provisioned read-only role. The seven analytical resources were also compared with samples from their source views. The validated suite recorded **114 passed, 1 skipped, and 4 subtests passed in 14.74 seconds**; the PostgreSQL opt-in test was executed successfully in a separate authorized run.
+
+This scope does **not** implement model loading, scoring, reliable delay probabilities, or operational alerts. The experimental ML API remains planned and must preserve the Phase 5 decisions: Experimental Evaluation — GO, Generalization — NO-GO, and Production Readiness — NO-GO.
+
+See the [Phase 6.3 Analytics API validation report](docs/PHASE_6_3_API_VALIDATION.md).
+
 ## Key Business Metrics
 
 | Metric | Validated value | Definition |
@@ -311,7 +344,7 @@ Payment value is tracked separately from Total Sales. The project preserves this
 │   ├── interim/                    # Generated Parquet datasets; ignored by Git
 │   └── processed/                  # Generated analytical and ML data; ignored by Git
 ├── models/                         # Local ML artifacts and manifests; ignored by Git
-├── docs/                           # Technical reports for Phases 1–5
+├── docs/                           # Technical reports for Phases 1–6.3
 ├── notebooks/                      # Data exploration notebook
 ├── powerbi/
 │   ├── ecommerce_data_intelligence.pbip
@@ -319,18 +352,22 @@ Payment value is tracked separately from Total Sales. The project preserves this
 │   └── ecommerce_data_intelligence.SemanticModel/
 ├── sql/
 │   ├── analytics/                  # Seven analytics views
+│   ├── provisioning/               # Dedicated read-only API role scripts
 │   ├── staging/                    # Staging-table definitions
 │   ├── validation/                 # Staging, warehouse, and analytics controls
 │   ├── warehouse/                  # Dimensions, facts, and load scripts
 │   └── 01_create_schemas.sql
 ├── src/
+│   ├── api/                        # FastAPI configuration, routes, services, and repositories
 │   ├── etl/                        # Extract, transform, pipeline, and load modules
 │   ├── ml/                         # ML contracts, training, backtesting, and evaluation
 │   └── audit_*.py                  # Focused data-quality audits
 ├── tests/
+│   ├── api/                        # Offline API tests and opt-in PostgreSQL integration
 │   └── ml/                         # Synthetic and protocol-focused ML tests
 ├── .env.example                    # Database-variable template without credentials
 ├── .gitignore
+├── requirements-api.txt            # Pinned backend and API test dependencies
 ├── requirements.txt
 └── README.md
 ```
@@ -433,6 +470,22 @@ psql -U ecommerce_user -h localhost -p 5432 -d ecommerce_dw -v ON_ERROR_STOP=1 -
 
 Open [`powerbi/ecommerce_data_intelligence.pbip`](powerbi/ecommerce_data_intelligence.pbip) in Power BI Desktop. The PostgreSQL database and seven analytics views must be available. Refresh the model, confirm the local connection settings, and validate all four pages and slicers.
 
+### 9. Run the local Analytics API
+
+Install the dedicated API dependencies in the active virtual environment:
+
+```powershell
+python -m pip install -r requirements-api.txt
+```
+
+Configure `DATABASE_URL` locally for the dedicated `ecommerce_api_readonly` role. Never reuse the write-capable ETL account and never commit credentials. Start the service on the loopback interface only:
+
+```powershell
+python -m uvicorn src.api.main:app --host 127.0.0.1 --port 8000
+```
+
+The OpenAPI documentation is available at `http://127.0.0.1:8000/docs`. Operational setup, security constraints, and validation evidence are documented in the [Phase 6.3 report](docs/PHASE_6_3_API_VALIDATION.md).
+
 ## Testing & Validation
 
 ### Python and ETL
@@ -477,6 +530,12 @@ The `tests/ml/` suite covers feature contracts, target construction, temporal sp
 
 The generated Parquet datasets and frozen model artifacts are intentionally excluded from Git. A clean clone therefore contains the implementation and synthetic tests but not every local artifact required by the full historical reproduction. Reproduction must follow the documented phase protocols and must never reopen the final holdout.
 
+### FastAPI Analytics
+
+The `tests/api/` suite covers application construction, configuration validation, engine lifecycle, health checks, CORS, normalized errors, exact decimal serialization, query boundaries, pagination, allowlisted sorting, service contracts, repository SQL, and secret-safe failure behavior. Standard tests use injected fakes and do not require PostgreSQL.
+
+PostgreSQL integration is explicitly opt-in. The validated Phase 6.3 run recorded **114 passed, 1 skipped, and 4 subtests passed in 14.74 seconds**. The opt-in `SELECT 1` test and the nine live HTTP endpoints were validated separately with the dedicated read-only role. Seven API resources were compared with samples from their authoritative SQL views, while seven initial negative requests confirmed validation and error behavior. These live checks remain distinct from the reproducible offline suite.
+
 ## Current Status & Roadmap
 
 | Phase | Status | Main outcome |
@@ -486,11 +545,11 @@ The generated Parquet datasets and frozen model artifacts are intentionally excl
 | Phase 3 — PostgreSQL Data Warehouse | Completed | Controlled staging and a four-fact dimensional constellation |
 | Phase 4 — SQL Analytics & Business Intelligence | Completed | Seven analytics views, six DAX measures, and four validated dashboards |
 | Phase 5 — Delivery Delay Prediction | Completed — Experimental | Leakage-aware datasets, temporal backtesting, and a locked final evaluation |
-| Phase 6 — FastAPI Analytics & Experimental ML API | Planned | Analytics endpoints and explicitly experimental ML metadata |
+| Phase 6 — FastAPI Analytics & Experimental ML API | Completed through Phase 6.3 — Analytics only | Nine read-only HTTP endpoints backed by the seven validated analytics views |
 | Phase 7 — React Dashboard | Planned | Web-based analytical experience |
 | Phase 8 — Orchestration & Monitoring | Planned | Data orchestration, quality controls, and drift monitoring |
 
-Phase 5 is complete as an experiment, not as a production ML system. Its final decisions are: **Experimental Evaluation — GO**, **Generalization — NO-GO**, and **Production Readiness — NO-GO**. Phase 6 must preserve those distinctions and may not present the frozen candidate as a validated operational model.
+Phase 5 is complete as an experiment, not as a production ML system. Its final decisions are: **Experimental Evaluation — GO**, **Generalization — NO-GO**, and **Production Readiness — NO-GO**. The completed Analytics API does not load or expose the candidate. Any future experimental ML API must preserve those distinctions and may not present the frozen candidate as a validated operational model.
 
 ## Project Documentation
 
@@ -500,6 +559,10 @@ Phase 5 is complete as an experiment, not as a production ML system. Its final d
 - [Phase 4 — SQL Analytics & Business Intelligence](docs/PHASE_4_SQL_ANALYTICS_BI.md)
 - [Phase 5 — Machine Learning](docs/PHASE_5_MACHINE_LEARNING.md)
 - [Phase 5 — Documentation Audit](docs/PHASE_5_DOCUMENTATION_AUDIT.md)
+- [Phase 6.1 — Backend Architecture](docs/PHASE_6_1_BACKEND_ARCHITECTURE.md)
+- [Phase 6.2 — FastAPI Backend Foundation](docs/PHASE_6_2_BACKEND_FOUNDATION.md)
+- [Phase 6.2.1 — PostgreSQL Read-Only Provisioning Plan](docs/PHASE_6_2_1_POSTGRES_PROVISIONING_PLAN.md)
+- [Phase 6.3 — Analytics API Validation](docs/PHASE_6_3_API_VALIDATION.md)
 
 ## Maintaining This README
 
@@ -514,6 +577,6 @@ This document is organized by independently maintainable project phases. After e
 
 ## Conclusion
 
-This project demonstrates an end-to-end path from raw operational data to governed analytical products. It combines source-data investigation, maintainable Python transformations, Parquet persistence, transactional PostgreSQL loading, dimensional modeling, SQL reconciliation, semantic-model design, DAX, and interactive Power BI reporting.
+This project demonstrates an end-to-end path from raw operational data to governed analytical products. It combines source-data investigation, maintainable Python transformations, Parquet persistence, transactional PostgreSQL loading, dimensional modeling, SQL reconciliation, semantic-model design, DAX, interactive Power BI reporting, and a typed read-only Analytics API.
 
-Its central design principle is traceability: each KPI can be followed from a dashboard measure through an analytics view and warehouse fact back to documented source-data and ETL rules, while each ML result can be traced through a versioned contract, temporal protocol, artifact manifest, and explicit decision. The next phases may expose analytics and historical experimental results, but they must not convert the Phase 5 candidate into an unvalidated production service.
+Its central design principle is traceability: each KPI can be followed from an API response or dashboard measure through an analytics view and warehouse fact back to documented source-data and ETL rules, while each ML result can be traced through a versioned contract, temporal protocol, artifact manifest, and explicit decision. Future phases may add an experimental ML metadata API, a React interface, and orchestration, but they must not convert the Phase 5 candidate into an unvalidated production service.
