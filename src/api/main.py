@@ -15,6 +15,12 @@ from src.api.core.exceptions import register_exception_handlers
 from src.api.core.logging import configure_logging, get_logger
 from src.api.routers.analytics import router as analytics_router
 from src.api.routers.health import router as health_router
+from src.api.routers.ml import router as ml_router
+from src.api.services.ml import (
+    MLSnapshotLoadError,
+    MLInsightsService,
+    load_ml_snapshot,
+)
 
 
 DatabaseFactory = Callable[[Settings], DatabaseResource]
@@ -34,14 +40,25 @@ def create_app(
     async def lifespan(app: FastAPI):
         database = database_factory(app_settings)
         app.state.database = database
+        app.state.ml_insights_service = None
         database.start()
-        logger.info(
-            "Application started",
-            extra={"event": "application_started"},
-        )
         try:
+            try:
+                snapshot = load_ml_snapshot()
+                app.state.ml_insights_service = MLInsightsService(snapshot)
+            except MLSnapshotLoadError:
+                logger.warning(
+                    "ML insights initialization failed; historical ML endpoints "
+                    "are unavailable.",
+                    extra={"event": "ml_insights_initialization_failed"},
+                )
+            logger.info(
+                "Application started",
+                extra={"event": "application_started"},
+            )
             yield
         finally:
+            app.state.ml_insights_service = None
             database.dispose()
             logger.info(
                 "Application stopped",
@@ -51,14 +68,16 @@ def create_app(
     app = FastAPI(
         title="E-Commerce Data Intelligence API",
         description=(
-            "Local, read-only Analytics API for the E-Commerce Data "
-            "Intelligence Platform. Phase 6.3 exposes health checks and "
-            "validated analytical resources backed by PostgreSQL views."
+            "Local, read-only API for validated analytics and frozen historical "
+            "experimental ML insights. The ML endpoints do not serve a model, "
+            "score orders, or perform inference. ML generalization and production "
+            "readiness remain NO-GO."
         ),
         version=app_settings.app_version,
         lifespan=lifespan,
     )
     app.state.settings = app_settings
+    app.state.ml_insights_service = None
 
     app.add_middleware(
         CORSMiddleware,
@@ -80,6 +99,7 @@ def create_app(
     register_exception_handlers(app)
     app.include_router(health_router, prefix=app_settings.api_v1_prefix)
     app.include_router(analytics_router, prefix=app_settings.api_v1_prefix)
+    app.include_router(ml_router, prefix=app_settings.api_v1_prefix)
     return app
 
 

@@ -1,0 +1,388 @@
+{
+  "snapshot_schema_version": "1.0.0",
+  "api_version": "v1",
+  "model": {
+    "version": "strict_v1_logistic_top10_v1",
+    "algorithm": "LogisticRegression",
+    "configuration": {
+      "class_weight": "balanced",
+      "random_state": 42
+    },
+    "score_type": "uncalibrated_raw_ranking_score"
+  },
+  "prediction_objective": {
+    "target": "is_delayed",
+    "task_type": "binary_classification_for_risk_ranking",
+    "positive_class": {
+      "value": 1,
+      "meaning": "Delivered after the estimated delivery calendar date."
+    },
+    "negative_class": {
+      "value": 0,
+      "meaning": "Delivered on or before the estimated delivery calendar date."
+    },
+    "intended_prediction_time": "order_creation",
+    "target_definition": "1 when the actual delivery calendar date is after the estimated delivery calendar date, otherwise 0."
+  },
+  "feature_contract": {
+    "version": "strict_v1.0.0",
+    "grain": "one_order",
+    "feature_count": 9,
+    "availability_scope": "Available or computable at order creation under the documented historical assumptions; operational availability has not been validated.",
+    "features": [
+      {
+        "name": "purchase_hour",
+        "dtype": "int8",
+        "source_description": "Order purchase timestamp.",
+        "transformation": "Hour in local source time, from 0 to 23.",
+        "theoretical_availability": "available_at_order_creation",
+        "operational_availability_validated": false,
+        "nullable": false,
+        "missing_value_policy": "Reject an invalid purchase timestamp."
+      },
+      {
+        "name": "purchase_day_of_week",
+        "dtype": "int8",
+        "source_description": "Order purchase timestamp.",
+        "transformation": "Monday=0 through Sunday=6.",
+        "theoretical_availability": "available_at_order_creation",
+        "operational_availability_validated": false,
+        "nullable": false,
+        "missing_value_policy": "Reject an invalid purchase timestamp."
+      },
+      {
+        "name": "purchase_month",
+        "dtype": "int8",
+        "source_description": "Order purchase timestamp.",
+        "transformation": "Calendar month from 1 to 12.",
+        "theoretical_availability": "available_at_order_creation",
+        "operational_availability_validated": false,
+        "nullable": false,
+        "missing_value_policy": "Reject an invalid purchase timestamp."
+      },
+      {
+        "name": "purchase_quarter",
+        "dtype": "int8",
+        "source_description": "Order purchase timestamp.",
+        "transformation": "Calendar quarter from 1 to 4.",
+        "theoretical_availability": "available_at_order_creation",
+        "operational_availability_validated": false,
+        "nullable": false,
+        "missing_value_policy": "Reject an invalid purchase timestamp."
+      },
+      {
+        "name": "purchase_is_weekend",
+        "dtype": "bool",
+        "source_description": "Order purchase timestamp.",
+        "transformation": "True for Saturday or Sunday.",
+        "theoretical_availability": "available_at_order_creation",
+        "operational_availability_validated": false,
+        "nullable": false,
+        "missing_value_policy": "Reject an invalid purchase timestamp."
+      },
+      {
+        "name": "customer_state",
+        "dtype": "string",
+        "source_description": "Customer shipping address state.",
+        "transformation": "Upper-case two-letter state code.",
+        "theoretical_availability": "available_at_order_creation",
+        "operational_availability_validated": false,
+        "nullable": false,
+        "missing_value_policy": "Reject a missing state."
+      },
+      {
+        "name": "customer_latitude",
+        "dtype": "Float64",
+        "source_description": "Customer shipping ZIP-prefix centroid.",
+        "transformation": "Retain the centroid only when both coordinates and the GPS quality flag are valid.",
+        "theoretical_availability": "deterministic_shipping_zip_prefix_lookup",
+        "operational_availability_validated": false,
+        "nullable": true,
+        "missing_value_policy": "Keep null and use customer_has_gps; do not impute during feature construction."
+      },
+      {
+        "name": "customer_longitude",
+        "dtype": "Float64",
+        "source_description": "Customer shipping ZIP-prefix centroid.",
+        "transformation": "Retain the centroid only when both coordinates and the GPS quality flag are valid.",
+        "theoretical_availability": "deterministic_shipping_zip_prefix_lookup",
+        "operational_availability_validated": false,
+        "nullable": true,
+        "missing_value_policy": "Keep null and use customer_has_gps; do not impute during feature construction."
+      },
+      {
+        "name": "customer_has_gps",
+        "dtype": "bool",
+        "source_description": "Customer shipping ZIP-prefix geolocation availability.",
+        "transformation": "True only when the quality flag and both coordinates are valid.",
+        "theoretical_availability": "deterministic_shipping_zip_prefix_lookup",
+        "operational_availability_validated": false,
+        "nullable": false,
+        "missing_value_policy": "Always populated."
+      }
+    ]
+  },
+  "populations": {
+    "supervised": {
+      "total_orders": 96470,
+      "on_time_orders": 89936,
+      "delayed_orders": 6534,
+      "excluded_orders": 2971,
+      "selection": "delivered_and_evaluable_orders_only"
+    },
+    "final_training": {
+      "total_orders": 47794,
+      "delayed_orders": 2387,
+      "purchase_cutoff_exclusive": "2018-02-01",
+      "label_cutoff_exclusive": "2018-02-01",
+      "label_maturity_rule": "Purchase and delivery label were both observed before the cutoff."
+    }
+  },
+  "evaluation": {
+    "period": {
+      "start": "2018-05-01",
+      "end_exclusive": "2018-09-01",
+      "months": [
+        "2018-05",
+        "2018-06",
+        "2018-07",
+        "2018-08"
+      ]
+    },
+    "population": {
+      "total_orders": 25352,
+      "delayed_orders": 1115,
+      "on_time_orders": 24237,
+      "prevalence": 0.043981
+    },
+    "global_metrics": {
+      "average_precision": 0.052363,
+      "roc_auc": 0.561720,
+      "brier_score": 0.184457,
+      "log_loss": 0.556274,
+      "ece": 0.360628
+    },
+    "top_10_percent": {
+      "aggregation": "retrospective_monthly_selections_concatenated",
+      "alerts": 2537,
+      "alert_rate": 0.100071,
+      "true_positives": 165,
+      "false_positives": 2372,
+      "false_negatives": 950,
+      "precision": 0.065037,
+      "recall": 0.147982,
+      "lift": 1.478771
+    },
+    "monthly": [
+      {
+        "period": "2018-05",
+        "total_orders": 6749,
+        "delayed_orders": 443,
+        "prevalence": 0.065639,
+        "average_precision": 0.088622,
+        "roc_auc": 0.547960,
+        "brier_score": 0.155639,
+        "ece": 0.292858,
+        "top_10_percent": {
+          "alerts": 675,
+          "true_positives": 75,
+          "precision": 0.111111,
+          "recall": 0.169300,
+          "lift": 1.692751
+        }
+      },
+      {
+        "period": "2018-06",
+        "total_orders": 6096,
+        "delayed_orders": 71,
+        "prevalence": 0.011647,
+        "average_precision": 0.034320,
+        "roc_auc": 0.730855,
+        "brier_score": 0.171621,
+        "ece": 0.385928,
+        "top_10_percent": {
+          "alerts": 610,
+          "true_positives": 26,
+          "precision": 0.042623,
+          "recall": 0.366197,
+          "lift": 3.659571
+        }
+      },
+      {
+        "period": "2018-07",
+        "total_orders": 6156,
+        "delayed_orders": 208,
+        "prevalence": 0.033788,
+        "average_precision": 0.062679,
+        "roc_auc": 0.590563,
+        "brier_score": 0.191479,
+        "ece": 0.383559,
+        "top_10_percent": {
+          "alerts": 616,
+          "true_positives": 35,
+          "precision": 0.056818,
+          "recall": 0.168269,
+          "lift": 1.681600
+        }
+      },
+      {
+        "period": "2018-08",
+        "total_orders": 6351,
+        "delayed_orders": 393,
+        "prevalence": 0.061880,
+        "average_precision": 0.059729,
+        "roc_auc": 0.519629,
+        "brier_score": 0.220594,
+        "ece": 0.386132,
+        "top_10_percent": {
+          "alerts": 636,
+          "true_positives": 29,
+          "precision": 0.045597,
+          "recall": 0.073791,
+          "lift": 0.736869
+        }
+      }
+    ]
+  },
+  "alert_policy": {
+    "name": "monthly_top_10_percent",
+    "capacity_fraction": 0.10,
+    "scope": "retrospective_complete_monthly_batch",
+    "selection_count_rule": "ceil(batch_size * 0.10)",
+    "score_order": "descending",
+    "tie_breaker": "order_id_ascending",
+    "single_order_decision_supported": false,
+    "real_time_supported": false
+  },
+  "calibration": {
+    "status": "uncalibrated_raw",
+    "score_interpretation": "ranking_score_only_not_a_reliable_probability"
+  },
+  "governance": {
+    "experimental_evaluation": "GO",
+    "generalization": "NO-GO",
+    "production_readiness": "NO-GO",
+    "holdout_locked": true,
+    "inference_enabled": false,
+    "operational_use_allowed": false
+  },
+  "limitations": [
+    {
+      "code": "LIMITED_HISTORY",
+      "message": "The historical observation window is limited and the final evaluation contains only four monthly periods."
+    },
+    {
+      "code": "VARIABLE_PREVALENCE",
+      "message": "Delay prevalence varies substantially across historical months."
+    },
+    {
+      "code": "DELIVERED_ORDER_SELECTION_BIAS",
+      "message": "The supervised population includes only orders that were ultimately delivered and evaluable."
+    },
+    {
+      "code": "LIMITED_FEATURE_SET",
+      "message": "The strict V1 feature contract is temporally defensible but contains limited predictive information."
+    },
+    {
+      "code": "UNCALIBRATED_RAW_SCORES",
+      "message": "The recorded raw scores are not calibrated and must not be interpreted as reliable delay estimates."
+    },
+    {
+      "code": "WEAK_TEMPORAL_GENERALIZATION",
+      "message": "Discrimination is weak and monthly performance is unstable, including a Top 10% lift below one in August 2018."
+    },
+    {
+      "code": "RETROSPECTIVE_MONTHLY_POLICY",
+      "message": "The recorded Top 10% policy was evaluated retrospectively on complete monthly batches and cannot support a single-order decision."
+    },
+    {
+      "code": "NO_OPERATIONAL_VALIDATION",
+      "message": "No business-cost, live-environment, or operational intervention validation was completed."
+    },
+    {
+      "code": "HOLDOUT_REUSE_PROHIBITED",
+      "message": "The final holdout is permanently locked and cannot be reused for model, feature, calibration, or policy decisions."
+    }
+  ],
+  "warnings": [
+    {
+      "code": "HISTORICAL_EXPERIMENT_ONLY",
+      "message": "This API exposes frozen historical experimental results only."
+    },
+    {
+      "code": "EXPERIMENTAL_GO_SCOPE",
+      "message": "Experimental Evaluation GO means that the frozen evaluation procedure is technically interpretable; it is not approval of model performance, generalization, or production use."
+    },
+    {
+      "code": "UNCALIBRATED_RAW_SCORES",
+      "message": "The recorded raw scores are uncalibrated ranking scores and must not be interpreted as reliable delay estimates."
+    },
+    {
+      "code": "RETROSPECTIVE_MONTHLY_POLICY",
+      "message": "The recorded Top 10% policy was evaluated retrospectively on complete monthly batches and does not support single-order decisions."
+    },
+    {
+      "code": "WEAK_TEMPORAL_GENERALIZATION",
+      "message": "Generalization was weak and temporally unstable; the final decision is NO-GO."
+    },
+    {
+      "code": "DELIVERED_ORDER_SELECTION_BIAS",
+      "message": "The supervised population includes only orders that were ultimately delivered and evaluable."
+    },
+    {
+      "code": "NO_OPERATIONAL_VALIDATION",
+      "message": "No business-cost, live-environment, or operational intervention validation was completed."
+    },
+    {
+      "code": "NO_REAL_TIME_INFERENCE",
+      "message": "This API does not load a model and does not provide real-time or batch inference."
+    },
+    {
+      "code": "NO_PRODUCTION_AUTHORIZATION",
+      "message": "The historical candidate is not authorized for production use, automated alerts, or operational decisions."
+    }
+  ],
+  "provenance": {
+    "phase_5_source_commit": "fc4ebdd9a72ab196987de4fa693b4f262773a7b6",
+    "candidate_sha256": "92e0d37821dc16c16063d7600ed6ee4488642c50e2496e139482ac83b45a6e48",
+    "protocol_sha256": "435bb744b9f8d2a409ca3889e2c44ec78ab995fb1689849643d20996998c8e22",
+    "hash_verification_scope": "Historical documented hashes only; no runtime artifact integrity verification is performed by this snapshot.",
+    "authoritative_sources": [
+      {
+        "path": "docs/PHASE_5_MACHINE_LEARNING.md",
+        "references": [
+          "1. Executive Summary",
+          "4. Population supervisée et cible",
+          "6. Contrats de features",
+          "14. Candidat final",
+          "15. Évaluation finale",
+          "19. Analyse des limites",
+          "21. Reproductibilité et traçabilité",
+          "22. Décision finale"
+        ]
+      },
+      {
+        "path": "docs/PHASE_5_5_FINAL_HOLDOUT_EVALUATION.md",
+        "references": [
+          "2. Candidat figé",
+          "3. Protocole d'évaluation",
+          "5. Population du holdout",
+          "6. Métriques globales",
+          "7. Résultats mensuels",
+          "8. Politique Top 10 %",
+          "12. Limites",
+          "14. Décision finale"
+        ]
+      },
+      {
+        "path": "src/ml/contract.py",
+        "references": [
+          "FEATURE_SCHEMA_VERSION",
+          "TARGET_COLUMN",
+          "STRICT_FEATURE_SPECS",
+          "feature_contract_as_dict"
+        ]
+      }
+    ]
+  }
+}
