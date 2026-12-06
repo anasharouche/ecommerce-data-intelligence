@@ -1,15 +1,15 @@
-# Phase 6.2.1 — Audit live PostgreSQL des métadonnées et ACL
+# Phase 6.2.1 — Audit PostgreSQL réel des métadonnées et ACL
 
-> **Périmètre : Étape B — audit live strictement read-only.**
+> **Périmètre : Étape B — audit réel strictement en lecture seule.**
 > Aucun rôle, privilège, objet, donnée ou paramètre persistant PostgreSQL n'a été créé ou modifié pendant cette étape.
 
-## 1. Executive Summary
+## 1. Synthèse
 
-L'audit live a été exécuté sur PostgreSQL **18.1**, base `ecommerce_dw`, port `5432`, avec l'utilisateur `ecommerce_user`. La session a commencé par `BEGIN TRANSACTION READ ONLY`, appliqué des timeouts locaux, interrogé uniquement les catalogues système et `information_schema`, puis s'est terminée par `ROLLBACK`.
+L'audit réel a été exécuté sur PostgreSQL **18.1**, base `ecommerce_dw`, port `5432`, avec l'utilisateur `ecommerce_user`. La session a commencé par `BEGIN TRANSACTION READ ONLY`, appliqué des délais d'expiration locaux, interrogé uniquement les catalogues système et `information_schema`, puis s'est terminée par `ROLLBACK`.
 
-Les trois schémas métier et les sept vues attendues existent. La base, les schémas `analytics`, `dw`, `staging`, les sept vues et leurs relations sous-jacentes sont détenus par `ecommerce_user`. Les sept vues sont des vues ordinaires (`relkind = 'v'`), sans `security_invoker`, sans RLS et sans ACL explicite. Elles fonctionnent donc avec le modèle de sécurité definer attendu : un futur rôle peut recevoir `SELECT` sur les vues sans accès direct aux tables `dw`.
+Les trois schémas métier et les sept vues attendues existent. La base, les schémas `analytics`, `dw`, `staging`, les sept vues et leurs relations sous-jacentes sont détenus par `ecommerce_user`. Les sept vues sont des vues ordinaires (`relkind = 'v'`), sans `security_invoker`, sans RLS et sans ACL explicite. Elles fonctionnent donc avec le modèle de sécurité attendu fondé sur les droits du propriétaire : un futur rôle peut recevoir `SELECT` sur les vues sans accès direct aux tables `dw`.
 
-Le rôle `ecommerce_api_readonly` **n'existe pas**. Il n'existe donc ni attribut, membership, paramètre, objet possédé ni privilège effectif à auditer pour ce rôle.
+Le rôle `ecommerce_api_readonly` **n'existe pas**. Il n'existe donc ni attribut, appartenance, paramètre, objet possédé ni privilège effectif à auditer pour ce rôle.
 
 Les ACL ne donnent aucun droit à `PUBLIC` sur `analytics`, `dw`, `staging` ou leurs relations. `PUBLIC` possède toutefois les droits PostgreSQL par défaut suivants :
 
@@ -21,7 +21,7 @@ Les ACL ne donnent aucun droit à `PUBLIC` sur `analytics`, `dw`, `staging` ou l
 
 Le droit `PUBLIC TEMPORARY` est le seul écart bloquant vis-à-vis d'une interprétation stricte de « aucune création d'objet », car PostgreSQL ne permet pas d'opposer un `DENY` individuel à un droit reçu via `PUBLIC`. Sa révocation globale pourrait affecter l'ETL, Power BI ou d'autres utilisateurs et n'est ni proposée ni exécutée dans cette étape.
 
-**Décision : GO WITH CONDITIONS.** Le provisioning minimal peut être soumis à approbation, à condition de décider explicitement si les tables temporaires de session sont acceptées. Si elles sont interdites, une analyse d'impact et une autorisation distinctes sont requises avant toute révocation à `PUBLIC`.
+**Décision : GO WITH CONDITIONS.** Le provisionnement minimal peut être soumis à approbation, à condition de décider explicitement si les tables temporaires de session sont acceptées. Si elles sont interdites, une analyse d'impact et une autorisation distinctes sont requises avant toute révocation à `PUBLIC`.
 
 ## 2. Méthode de connexion
 
@@ -49,8 +49,8 @@ Options de protection utilisées :
 - `-X` pour ignorer un éventuel `psqlrc` ;
 - `-W` pour forcer l'invite interactive ;
 - `ON_ERROR_STOP=1` ;
-- fichier SQL temporaire hors du repository ;
-- sortie temporaire hors du repository.
+- fichier SQL temporaire hors du dépôt ;
+- sortie temporaire hors du dépôt.
 
 ## 3. Protection et complétude de l'exécution
 
@@ -79,11 +79,11 @@ Contrôles de la seconde exécution :
 
 Le code de sortie numérique du processus lancé dans le terminal utilisateur n'a pas été redirigé vers le fichier et ne peut pas être lu a posteriori. Il n'est donc pas inventé. Avec `ON_ERROR_STOP=1`, l'exécution des dernières requêtes puis l'émission finale de `ROLLBACK` démontrent néanmoins qu'aucune erreur SQL n'a interrompu la seconde exécution.
 
-La première tentative s'était arrêtée avant les ACL sur une clause de tri de la requête de dépendances de fonctions. La connexion s'était fermée dans une transaction read-only et avait donc annulé automatiquement cette transaction. La seconde tentative corrigée est la seule utilisée pour les constats live finaux.
+La première tentative s'était arrêtée avant les ACL sur une clause de tri de la requête de dépendances de fonctions. La connexion s'était fermée dans une transaction en lecture seule et avait donc annulé automatiquement cette transaction. La seconde tentative corrigée est la seule utilisée pour les constats réels finaux.
 
 ## 4. Instance PostgreSQL confirmée
 
-| Élément | Résultat live |
+| Élément | Résultat réel |
 |---|---|
 | Base | `ecommerce_dw` |
 | Utilisateur courant | `ecommerce_user` |
@@ -100,13 +100,13 @@ Ces résultats confirment les valeurs documentées par `AGENTS.md`, le README et
 | `analytics` | `ecommerce_user` | `NULL` | aucun |
 | `dw` | `ecommerce_user` | `NULL` | aucun |
 | `staging` | `ecommerce_user` | `NULL` | aucun |
-| `public` | `pg_database_owner` | owner `USAGE, CREATE`; `PUBLIC USAGE` | `USAGE` seulement |
+| `public` | `pg_database_owner` | propriétaire `USAGE, CREATE`; `PUBLIC USAGE` | `USAGE` seulement |
 
 La base `ecommerce_dw` est également détenue par `ecommerce_user`. Elle autorise les connexions et ne fixe aucune limite de connexion au niveau base (`datconnlimit = -1`).
 
 Conséquences :
 
-- `ecommerce_user` est un rôle propriétaire et ne doit pas être utilisé au runtime FastAPI ;
+- `ecommerce_user` est un rôle propriétaire et ne doit pas être utilisé à l'exécution par FastAPI ;
 - un nouveau rôle ordinaire ne reçoit aucun `USAGE` automatique sur `analytics`, `dw` ou `staging` ;
 - un nouveau rôle ne peut pas créer d'objet persistant dans `public`, car `PUBLIC CREATE` est absent ;
 - `USAGE` sur `public` ne donne pas à lui seul accès aux objets qu'il pourrait contenir.
@@ -118,7 +118,7 @@ Le rôle n'existe pas dans `pg_roles`.
 Les requêtes suivantes ont donc correctement retourné zéro ligne :
 
 - attributs `LOGIN`, `SUPERUSER`, `CREATEDB`, `CREATEROLE`, `REPLICATION`, `BYPASSRLS`, `INHERIT` ;
-- memberships directs et transitifs ;
+- appartenances directes et transitives ;
 - membres éventuels du rôle ;
 - paramètres rôle/base ;
 - objets possédés ;
@@ -140,7 +140,7 @@ Il n'existe aucun rôle historique à modifier ou écraser. Le chemin approprié
 
 Les 81 colonnes attendues sont présentes avec les types cohérents avec les scripts et le modèle TMDL : dates pour les mois, textes pour catégories/statuts/identifiants, `bigint` ou `numeric` pour comptes, montants et ratios.
 
-Empreintes live des définitions normalisées par `pg_get_viewdef` :
+Empreintes réelles des définitions normalisées par `pg_get_viewdef` :
 
 | Vue | MD5 | Longueur |
 |---|---|---:|
@@ -163,7 +163,7 @@ Les sept lignes ont :
 - `relforcerowsecurity = false` ;
 - `relacl = NULL`.
 
-`security_invoker` n'est donc pas activé. Les vues utilisent le comportement definer par défaut : les droits sur les relations `dw` sous-jacentes sont vérifiés avec leur propriétaire `ecommerce_user`.
+`security_invoker` n'est donc pas activé. Les vues utilisent le comportement par défaut fondé sur leur propriétaire : les droits sur les relations `dw` sous-jacentes sont vérifiés avec leur propriétaire `ecommerce_user`.
 
 Le futur rôle API a seulement besoin de :
 
@@ -174,7 +174,7 @@ Il n'a pas besoin de `USAGE` sur `dw` ni de `SELECT` sur ses tables. Accorder ce
 
 ## 9. Dépendances des vues
 
-Les 16 dépendances relationnelles live correspondent aux scripts versionnés :
+Les 16 dépendances relationnelles réelles correspondent aux scripts versionnés :
 
 | Vue | Relations `dw` référencées |
 |---|---|
@@ -194,7 +194,7 @@ La requête `pg_depend` consacrée aux fonctions a retourné zéro ligne. Les d�
 
 La base a `datacl = NULL`, ce qui applique les ACL PostgreSQL par défaut :
 
-| Bénéficiaire | Privilège | Grantable |
+| Bénéficiaire | Privilège | Option d'octroi |
 |---|---|---:|
 | `PUBLIC` | `CONNECT` | non |
 | `PUBLIC` | `TEMPORARY` | non |
@@ -212,7 +212,7 @@ Un `GRANT CONNECT` direct au rôle API reste recommandé : il documente explicit
 
 Tout rôle connecté peut créer des objets temporaires dans sa session. Ces objets ne donnent aucun accès direct aux tables `dw` ou `staging` et disparaissent en fin de session, mais ils constituent tout de même une capacité de création et peuvent consommer des ressources.
 
-PostgreSQL n'implémente pas de privilège négatif individuel. Un `REVOKE TEMPORARY ... FROM ecommerce_api_readonly` serait inefficace tant que `PUBLIC` conserve le droit. La seule correction serait une révocation globale à `PUBLIC`, avec éventuels grants de remplacement aux consommateurs qui en ont besoin.
+PostgreSQL n'implémente pas de privilège négatif individuel. Un `REVOKE TEMPORARY ... FROM ecommerce_api_readonly` serait inefficace tant que `PUBLIC` conserve le droit. La seule correction serait une révocation globale à `PUBLIC`, avec d'éventuels privilèges de remplacement aux consommateurs qui en ont besoin.
 
 Cette correction globale n'est pas incluse : son impact sur ETL, Power BI et autres utilisateurs doit être évalué séparément.
 
@@ -220,7 +220,7 @@ Cette correction globale n'est pas incluse : son impact sur ETL, Power BI et aut
 
 ### 11.1 Schémas
 
-| Schéma | `PUBLIC USAGE` | `PUBLIC CREATE` | Owner |
+| Schéma | `PUBLIC USAGE` | `PUBLIC CREATE` | Propriétaire |
 |---|---:|---:|---|
 | `analytics` | non | non | `ecommerce_user` |
 | `dw` | non | non | `ecommerce_user` |
@@ -237,7 +237,7 @@ L'expansion de 207 lignes d'ACL couvre :
 - les dimensions, faits et séquences `dw` ;
 - les dix tables `staging`.
 
-Elle ne montre que les privilèges implicites du propriétaire `ecommerce_user`. Aucun privilège `PUBLIC` ou tiers n'apparaît sur ces objets. Les ACL brutes des sept vues sont `NULL`, ce qui confirme l'absence de grants explicites.
+Elle ne montre que les privilèges implicites du propriétaire `ecommerce_user`. Aucun privilège `PUBLIC` ou tiers n'apparaît sur ces objets. Les ACL brutes des sept vues sont `NULL`, ce qui confirme l'absence de privilèges explicites.
 
 Les privilèges propriétaire affichés sur les vues (`INSERT`, `UPDATE`, etc.) proviennent de `acldefault` et ne signifient pas que ces vues agrégées sont nécessairement modifiables. Aucun de ces privilèges ne sera accordé au rôle API.
 
@@ -247,11 +247,11 @@ Les privilèges propriétaire affichés sur les vues (`INSERT`, `UPDATE`, etc.) 
 
 Il n'existe donc aucun `ALTER DEFAULT PRIVILEGES` personnalisé enregistré. Les nouveaux objets suivent les valeurs PostgreSQL par défaut de leur propriétaire.
 
-Conséquence importante : un futur objet ajouté dans `analytics` ne sera pas automatiquement lisible par le rôle API. C'est le comportement souhaité pour une allowlist stricte. Toute nouvelle vue devra être auditée puis faire l'objet d'un `GRANT SELECT` explicite.
+Conséquence importante : un futur objet ajouté dans `analytics` ne sera pas automatiquement lisible par le rôle API. C'est le comportement souhaité pour une liste d'autorisation stricte. Toute nouvelle vue devra être auditée puis faire l'objet d'un `GRANT SELECT` explicite.
 
 ## 13. Comparaison avec l'audit statique
 
-| Élément | Étape A | Résultat live Étape B |
+| Élément | Étape A | Résultat réel Étape B |
 |---|---|---|
 | Base/hôte/port | documentés | base et port confirmés ; connexion locale utilisée |
 | Version | historique 18.1 | confirmée 18.1 |
@@ -259,34 +259,34 @@ Conséquence importante : un futur objet ajouté dans `analytics` ne sera pas au
 | Propriétaires schémas | partiellement déduits | `analytics`, `dw`, `staging` = `ecommerce_user` |
 | Propriétaires vues | probablement `ecommerce_user` | confirmé sur les sept |
 | Type des vues | ordinaire dans les scripts | sept `relkind='v'` |
-| `security_invoker` | absent des scripts | absent live |
+| `security_invoker` | absent des scripts | absent sur l'instance |
 | Rôle API | inconnu | inexistant |
 | ACL `PUBLIC` métier | inconnues | aucune sur les trois schémas et leurs relations |
 | `PUBLIC CREATE` sur `public` | inconnu | absent |
 | `PUBLIC TEMPORARY` | risque probable | confirmé |
-| Default privileges | inconnus | aucun personnalisé |
+| Privilèges par défaut | inconnus | aucun personnalisé |
 | Dépendances | extraites des scripts | 16 dépendances conformes |
 
-Aucun écart de définition ou de sécurité inattendu n'a été identifié. Le risque `PUBLIC TEMPORARY` anticipé est confirmé et devient une décision explicite avant provisioning.
+Aucun écart de définition ou de sécurité inattendu n'a été identifié. Le risque `PUBLIC TEMPORARY` anticipé est confirmé et devient une décision explicite avant provisionnement.
 
 ## 14. Risques résiduels
 
 | Risque | Gravité | État | Mesure requise |
 |---|---|---|---|
 | Création de tables temporaires via `PUBLIC` | moyenne | confirmé | accepter explicitement ou mener une analyse globale séparée |
-| Connexion DB ouverte à tous les rôles LOGIN via `PUBLIC` | moyenne | confirmé | acceptable localement ou revue globale future |
+| Connexion à la base ouverte à tous les rôles LOGIN via `PUBLIC` | moyenne | confirmé | acceptable localement ou revue globale future |
 | Compte propriétaire réutilisé par l'API | critique | évitable | utiliser exclusivement le nouveau rôle dédié |
-| Grant futur trop large | élevée | évitable | grants nominatifs sur sept vues, jamais `ALL TABLES` |
+| Privilège futur trop large | élevée | évitable | privilèges nominatifs sur sept vues, jamais `ALL TABLES` |
 | Accès direct à `dw`/`staging` | critique | absent actuellement | ne jamais le concéder au rôle API |
-| Nouvelle vue non auditée | élevée | comportement sûr par défaut | grant explicite après revue |
+| Nouvelle vue non auditée | élevée | comportement sûr par défaut | privilège explicite après revue |
 | Secret dans script/log | critique | absent | conserver `\password` et l'injection locale |
 | SCRAM/HBA non contrôlé par cet audit | élevée | à confirmer | validation DBA avant création du secret |
 | Opérateur sans `CREATEROLE` | moyenne | inconnu | utiliser un opérateur explicitement autorisé |
 | Coût des vues ordinaires | moyenne | non mesuré | mesurer en Phase 6.3 sans modifier le schéma |
 
-## 15. Script final de provisioning proposé — non exécuté
+## 15. Script final de provisionnement proposé — non exécuté
 
-Le script suivant est adapté aux résultats live. Il doit être exécuté uniquement après validation des conditions de la section 16. Il s'arrête si la base change ou si le rôle apparaît entre l'audit et le provisioning.
+Le script suivant est adapté aux résultats réels. Il doit être exécuté uniquement après validation des conditions de la section 16. Il s'arrête si la base change ou si le rôle apparaît entre l'audit et le provisionnement.
 
 ```sql
 \set ON_ERROR_STOP on
@@ -366,18 +366,18 @@ Ce script n'inclut aucun droit sur `dw`/`staging`, aucun `GRANT ALL`, aucun `ALT
 
 ## 16. Prérequis avant exécution
 
-1. Approuver explicitement la création du rôle et les trois familles de grants.
+1. Approuver explicitement la création du rôle et les trois familles de privilèges.
 2. Décider si `PUBLIC TEMPORARY` est accepté pour cette API locale.
 3. Si les objets temporaires sont interdits, réaliser d'abord une analyse d'impact globale ; ne pas ajouter une révocation improvisée au script.
-4. Confirmer que l'opérateur de provisioning possède `CREATEROLE` et les droits de grant nécessaires.
+4. Confirmer que l'opérateur de provisionnement possède `CREATEROLE` et les droits d'octroi nécessaires.
 5. Confirmer la politique `pg_hba.conf` et l'utilisation de SCRAM sans révéler de secret.
 6. Exécuter avec `psql -X -W` et saisie interactive du mot de passe.
 7. Conserver Power BI, ETL et les autres consommateurs inchangés.
-8. Ne configurer `DATABASE_URL` qu'après validation post-provisioning.
+8. Ne configurer `DATABASE_URL` qu'après validation après provisionnement.
 
-## 17. Plan de vérification post-provisioning
+## 17. Plan de vérification après provisionnement
 
-Après une future exécution approuvée, ouvrir une nouvelle session d'audit read-only et vérifier :
+Après une future exécution approuvée, ouvrir une nouvelle session d'audit en lecture seule et vérifier :
 
 ### 17.1 Attributs
 
@@ -397,7 +397,7 @@ WHERE rolname = 'ecommerce_api_readonly';
 
 Attendu : `LOGIN=true`; tous les attributs administratifs `false`; `INHERIT=false`.
 
-### 17.2 Memberships et ownership
+### 17.2 Appartenances et propriétés
 
 - aucun parent dans `pg_auth_members` ;
 - aucun membre du rôle ;
@@ -453,13 +453,13 @@ Après validation des privilèges et configuration locale sécurisée :
 1. fournir `DATABASE_URL` uniquement dans le processus ou `.env` ignoré ;
 2. utiliser le driver `postgresql+psycopg` ;
 3. exécuter volontairement uniquement [`tests/api/test_integration_postgres.py`](../tests/api/test_integration_postgres.py) ;
-4. confirmer `SELECT 1`, readiness HTTP 200 et liveness HTTP 200 ;
+4. confirmer `SELECT 1`, la disponibilité HTTP 200 et l'activité HTTP 200 ;
 5. vérifier la fermeture du pool ;
 6. retirer les variables de processus ;
 7. tester l'accès aux vues dans une mission distincte, sans requête métier non bornée ;
 8. prouver le refus d'accès à `dw`/`staging` par les catalogues plutôt que par une tentative d'écriture.
 
-Aucun test d'intégration API n'a été lancé pendant l'audit live.
+Aucun test d'intégration API n'a été lancé pendant l'audit réel.
 
 ## 19. Préservation et sécurité
 
@@ -470,7 +470,7 @@ Pendant cette étape :
 - aucune vue analytique ni table métier interrogée ;
 - aucun secret lu ou enregistré ;
 - aucun fichier Power BI, SQL, FastAPI, ETL ou ML modifié ;
-- aucun dataset, modèle ou holdout consulté ;
+- aucun jeu de données, modèle ou holdout consulté ;
 - aucun test ML ou API exécuté ;
 - aucun fichier indexé ;
 - aucun commit ou push effectué.
@@ -493,12 +493,12 @@ Les conditions de sécurité essentielles sont satisfaites pour un rôle limité
 
 - instance et base confirmées ;
 - rôle cible absent ;
-- vues ordinaires definer conformes ;
+- vues ordinaires avec droits du définisseur conformes ;
 - propriétaires cohérents ;
 - aucune permission publique sur les schémas ou relations métier ;
 - aucun default privilege personnalisé ;
 - aucun accès direct à `dw`/`staging` nécessaire.
 
-La condition restante est explicite : accepter `PUBLIC TEMPORARY` pour le service local, ou autoriser une analyse d'impact globale avant toute révocation. Le script de provisioning ne doit pas être exécuté avant cette décision et une autorisation séparée.
+La condition restante est explicite : accepter `PUBLIC TEMPORARY` pour le service local, ou autoriser une analyse d'impact globale avant toute révocation. Le script de provisionnement ne doit pas être exécuté avant cette décision et une autorisation séparée.
 
 La Phase 6.3 ne doit pas commencer pendant cette étape.

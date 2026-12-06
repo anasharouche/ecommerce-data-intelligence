@@ -1,4 +1,4 @@
-# Phase 3 — PostgreSQL Data Warehouse
+# Phase 3 — Entrepôt de données PostgreSQL
 
 > **Statut : Phase 3 terminée et validée.**
 > Cette phase charge les tables Parquet de l'ETL dans PostgreSQL, matérialise une constellation de faits et vérifie les volumes, clés, relations et montants.
@@ -7,9 +7,9 @@
 
 1. [Présentation et objectifs](#section-1)
 2. [Architecture et technologies](#section-2)
-3. [Schéma staging](#section-3)
+3. [Schéma de staging](#section-3)
 4. [Modèle dimensionnel](#section-4)
-5. [Chargement du Data Warehouse](#section-5)
+5. [Chargement de l'entrepôt de données](#section-5)
 6. [Règles métier](#section-6)
 7. [Tests et validations](#section-7)
 8. [Résultats analytiques initiaux](#section-8)
@@ -22,7 +22,7 @@
 
 ## 1. Présentation et objectifs
 
-La Phase 3 transforme les dix tables Parquet produites en [Phase 2](PHASE_2_DATA_CLEANING_ETL.md) en un Data Warehouse PostgreSQL contraint et analysable. Elle sépare la zone de chargement des structures dimensionnelles afin de conserver un point de contrôle entre les données préparées et le modèle analytique.
+La Phase 3 transforme les dix tables Parquet produites en [Phase 2](PHASE_2_DATA_CLEANING_ETL.md) en un entrepôt de données PostgreSQL contraint et analysable. Elle sépare la zone de chargement des structures dimensionnelles afin de conserver un point de contrôle entre les données préparées et le modèle analytique.
 
 Les objectifs sont :
 
@@ -32,7 +32,7 @@ Les objectifs sont :
 - appliquer les clés primaires, étrangères, uniques et contraintes métier ;
 - calculer les mesures de livraison au niveau commande ;
 - réconcilier volumes et montants entre les couches ;
-- fournir une base stable à la couche SQL Analytics et Power BI.
+- fournir une base stable à la couche d'analyse SQL et à Power BI.
 
 <a id="section-2"></a>
 
@@ -46,9 +46,9 @@ flowchart LR
     B --> C["PostgreSQL · staging"]
     C --> D["Dimensions · dw"]
     C --> E["Faits · dw"]
-    D --> F["SQL Analytics · Phase 4"]
+    D --> F["Analyse SQL · Phase 4"]
     E --> F
-    E --> G["Machine Learning · phase suivante"]
+    E --> G["Apprentissage automatique · phase suivante"]
 ```
 
 | Composant | Rôle |
@@ -63,17 +63,17 @@ La base documentée est `ecommerce_dw`. Le script [`01_create_schemas.sql`](../s
 
 ### 2.2 Pourquoi une constellation de faits ?
 
-Le modèle possède plusieurs processus à des grains différents : commande, article, transaction de paiement et avis. Il ne s'agit donc pas d'une étoile unique stricte, mais d'une **constellation de faits** partageant des dimensions et une table de commandes centrale.
+Le modèle possède plusieurs processus à des granularités différentes : commande, article, transaction de paiement et avis. Il ne s'agit donc pas d'une étoile unique stricte, mais d'une **constellation de faits** partageant des dimensions et une table de commandes centrale.
 
 <a id="section-3"></a>
 
-## 3. Schéma staging
+## 3. Schéma de staging
 
 ### 3.1 Rôle
 
 `staging` reçoit les données préparées sans les remodeler en dimensions et faits. Les tables SQL reproduisent les colonnes des Parquet et ajoutent les contraintes relationnelles absentes des fichiers.
 
-| Table staging | Lignes | Clé |
+| Table de staging | Lignes | Clé |
 |---|---:|---|
 | `customers_clean` | 99 441 | `customer_id` |
 | `sellers_clean` | 3 095 | `seller_id` |
@@ -91,7 +91,7 @@ Les définitions se trouvent dans [`01_create_staging_tables.sql`](../sql/stagin
 
 ### 3.2 Contraintes principales
 
-- clés primaires simples ou composites sur les grains validés en ETL ;
+- clés primaires simples ou composites sur les granularités validées en ETL ;
 - clés étrangères des commandes, articles, paiements et avis ;
 - `price > 0`, `freight_value >= 0` et cohérence de `item_total_value` ;
 - notes d'avis comprises entre 1 et 5 ;
@@ -198,7 +198,7 @@ Le diagramme regroupe visuellement les nombreuses références à `dim_date`. Le
 
 <a id="section-5"></a>
 
-## 5. Chargement du Data Warehouse
+## 5. Chargement de l'entrepôt de données
 
 ### 5.1 Ordre d'exécution
 
@@ -258,11 +258,11 @@ delivered_timestamp::date > estimated_delivery_timestamp::date
 
 - Une transaction est identifiée par (`order_id`, `payment_sequential`).
 - Un avis est identifié par (`review_id`, `order_id`) ; `review_id` seul n'est pas unique.
-- Les flags de qualité issus de l'ETL sont conservés dans les faits.
+- Les indicateurs de qualité issus de l'ETL sont conservés dans les faits.
 
 ### 6.4 Précaution de jointure
 
-Une commande peut posséder plusieurs articles, paiements et avis. Joindre directement les trois faits à `fact_orders` produit potentiellement un produit cartésien. Toute analyse au grain commande doit agréger chaque fait séparément avant de les combiner.
+Une commande peut posséder plusieurs articles, paiements et avis. Joindre directement les trois faits à `fact_orders` produit potentiellement un produit cartésien. Toute analyse à la granularité commande doit agréger chaque fait séparément avant de les combiner.
 
 <a id="section-7"></a>
 
@@ -273,7 +273,7 @@ Une commande peut posséder plusieurs articles, paiements et avis. Joindre direc
 | Couche | Script | Contrôles principaux |
 |---|---|---|
 | Staging | [`01_validate_staging.sql`](../sql/validation/01_validate_staging.sql) | Volumes, articles orphelins, montants, dates de livraison, avis |
-| Data Warehouse | [`02_validate_warehouse.sql`](../sql/validation/02_validate_warehouse.sql) | Volumes, clés métier, réconciliation financière, retards et clés étrangères |
+| Entrepôt de données | [`02_validate_warehouse.sql`](../sql/validation/02_validate_warehouse.sql) | Volumes, clés métier, réconciliation financière, retards et clés étrangères |
 
 ### 7.2 Résultats documentés
 
@@ -355,7 +355,7 @@ sql/validation/02_validate_warehouse.sql
 
 Les paramètres de connexion sont fournis localement dans `.env` et ne doivent pas être versionnés. Un exemple sans secret est disponible dans [`.env.example`](../.env.example).
 
-Après configuration et chargement, la validation du Data Warehouse peut être lancée avec :
+Après configuration et chargement, la validation de l'entrepôt de données peut être lancée avec :
 
 ```powershell
 psql -U ecommerce_user -h localhost -p 5432 -d ecommerce_dw -v ON_ERROR_STOP=1 -f "sql/validation/02_validate_warehouse.sql"
@@ -379,9 +379,9 @@ psql -U ecommerce_user -h localhost -p 5432 -d ecommerce_dw -v ON_ERROR_STOP=1 -
 
 - Le chargement Python de staging exige des tables vides.
 - `ON CONFLICT DO NOTHING` protège des doublons, mais ne met pas à jour des données existantes.
-- Il n'existe pas encore de stratégie complète de chargement incrémental ou de Slowly Changing Dimensions.
+- Il n'existe pas encore de stratégie complète de chargement incrémental ou de dimensions à variation lente (Slowly Changing Dimensions).
 - Les scripts SQL doivent être exécutés dans l'ordre ; aucune orchestration de base n'est versionnée.
-- Les validations sont des requêtes SQL reproductibles, mais aucun rapport d'exécution horodaté n'est conservé dans le repository.
+- Les validations sont des requêtes SQL reproductibles, mais aucun rapport d'exécution horodaté n'est conservé dans le dépôt Git.
 - Le diagramme présente les relations principales et ne remplace pas le schéma physique complet.
 
 <a id="section-11"></a>
@@ -401,8 +401,8 @@ psql -U ecommerce_user -h localhost -p 5432 -d ecommerce_dw -v ON_ERROR_STOP=1 -
 
 ## 12. Conclusion et transition
 
-La Phase 3 fournit un Data Warehouse PostgreSQL de **552 002 lignes**, composé de quatre dimensions et quatre faits reliés par des clés contraintes. Les volumes, clés métier, références et montants ont été réconciliés entre staging et `dw`.
+La Phase 3 fournit un entrepôt de données PostgreSQL de **552 002 lignes**, composé de quatre dimensions et quatre faits reliés par des clés contraintes. Les volumes, clés métier, références et montants ont été réconciliés entre staging et `dw`.
 
-Ce socle alimente la **Phase 4 — SQL Analytics & Business Intelligence**, qui construit sept vues analytiques, un modèle sémantique Power BI, des mesures DAX et quatre dashboards documentés dans [`PHASE_4_SQL_ANALYTICS_BI.md`](PHASE_4_SQL_ANALYTICS_BI.md).
+Ce socle alimente la **Phase 4 — Analyse SQL et informatique décisionnelle (BI)**, qui construit sept vues analytiques, un modèle sémantique Power BI, des mesures DAX et quatre tableaux de bord documentés dans [`PHASE_4_SQL_ANALYTICS_BI.md`](PHASE_4_SQL_ANALYTICS_BI.md).
 
 **Statut final : Phase 3 terminée et validée.**

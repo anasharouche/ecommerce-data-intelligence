@@ -1,4 +1,4 @@
-# Phase 5.3 — Machine Learning Training & Model Evaluation
+# Phase 5.3 — Entraînement et évaluation des modèles d'apprentissage automatique
 
 > **Statut : première comparaison temporelle exécutée et validée sur la validation uniquement.**
 >
@@ -10,7 +10,7 @@
 
 1. [Objectif et périmètre](#section-1)
 2. [Architecture d'entraînement](#section-2)
-3. [Contrat de features et prévention des fuites](#section-3)
+3. [Contrat des variables et prévention des fuites](#section-3)
 4. [Stratégie temporelle](#section-4)
 5. [Prétraitement](#section-5)
 6. [Modèles comparés](#section-6)
@@ -26,7 +26,7 @@
 
 ## 1. Objectif et périmètre
 
-Cette phase implémente un premier pipeline reproductible de prétraitement, d'entraînement et de comparaison pour la prédiction d'un retard de livraison. Elle prolonge le contrat de données `strict_v1.0.0` produit en Phase 5.2 sans reconstruire les datasets sources.
+Cette phase implémente un premier pipeline reproductible de prétraitement, d'entraînement et de comparaison pour la prédiction d'un retard de livraison. Elle prolonge le contrat de données `strict_v1.0.0` produit en Phase 5.2 sans reconstruire les jeux de données sources.
 
 Le périmètre réalisé comprend :
 
@@ -46,8 +46,8 @@ Cette phase n'inclut ni recherche exhaustive d'hyperparamètres, ni évaluation 
 
 ```mermaid
 flowchart LR
-    A["Artefacts Phase 5.2<br/>Parquet + contrat JSON"] --> B["Validation du scénario<br/>contrat, dates, labels, overlap"]
-    B --> C["Train mature<br/>au 01/01/2018"]
+    A["Artefacts Phase 5.2<br/>Parquet + contrat JSON"] --> B["Validation du scénario<br/>contrat, dates, étiquettes, chevauchement"]
+    B --> C["Entraînement mature<br/>au 01/01/2018"]
     B --> D["Validation<br/>janvier-avril 2018"]
     B -. "métadonnées seulement" .-> E["Test final<br/>mai-août 2018"]
     C --> F["Pipeline sklearn<br/>prétraitement + modèle"]
@@ -71,7 +71,7 @@ Le scénario par défaut est nommé `historical_as_of_20180101`. La graine aléa
 
 <a id="section-3"></a>
 
-## 3. Contrat de features et prévention des fuites
+## 3. Contrat des variables et prévention des fuites
 
 Le pipeline utilise exactement, dans l'ordre contractuel, les neuf variables autorisées :
 
@@ -85,17 +85,17 @@ Le pipeline utilise exactement, dans l'ordre contractuel, les neuf variables aut
 8. `customer_longitude`
 9. `customer_has_gps`
 
-La cible est `is_delayed`. La matrice d'entrée exclut les identifiants, timestamps bruts, informations de livraison futures et toute variable dérivée de la cible. Le code vérifie que la version du contrat est `strict_v1.0.0` ainsi que l'égalité exacte de la liste et de l'ordre des features entre le JSON et le code Python.
+La cible est `is_delayed`. La matrice d'entrée exclut les identifiants, horodatages bruts, informations de livraison futures et toute variable dérivée de la cible. Le code vérifie que la version du contrat est `strict_v1.0.0` ainsi que l'égalité exacte de la liste et de l'ordre des variables entre le JSON et le code Python.
 
 Les garanties appliquées avant l'entraînement sont :
 
-- chaque dataset respecte le contrat strict et contient une cible binaire ;
-- tous les labels du train sont observables strictement avant le `2018-01-01` ;
-- toutes les commandes du train précèdent cette date ;
+- chaque jeu de données respecte le contrat strict et contient une cible binaire ;
+- toutes les étiquettes de l'ensemble d'entraînement sont observables strictement avant le `2018-01-01` ;
+- toutes les commandes de l'ensemble d'entraînement précèdent cette date ;
 - la validation appartient à `[2018-01-01, 2018-05-01[` ;
 - le test appartient à `[2018-05-01, 2018-09-01[` ;
-- aucun `order_id` ne se chevauche entre train, validation et test ;
-- chaque préprocesseur est ajusté par son `Pipeline` sur le train uniquement.
+- aucun `order_id` ne se chevauche entre entraînement, validation et test ;
+- chaque préprocesseur est ajusté par son `Pipeline` sur l'ensemble d'entraînement uniquement.
 
 <a id="section-4"></a>
 
@@ -105,17 +105,17 @@ Les garanties appliquées avant l'entraînement sont :
 
 | Partition | Usage dans cette phase | Lignes | À l'heure | En retard | Taux de retard |
 |---|---|---:|---:|---:|---:|
-| Train mature au 01/01/2018 | Ajustement des préprocesseurs et modèles | 41 197 | 39 432 | 1 765 | 4,2843 % |
+| Entraînement mature au 01/01/2018 | Ajustement des préprocesseurs et modèles | 41 197 | 39 432 | 1 765 | 4,2843 % |
 | Validation janvier-avril 2018 | Métriques, sélection et seuil | 27 425 | 24 462 | 2 963 | 10,8040 % |
-| Test mai-août 2018 | Contrat, dates et overlap uniquement | 25 352 | Non évalué | Non évalué | Non évalué |
+| Test mai-août 2018 | Contrat, dates et chevauchement uniquement | 25 352 | Non évalué | Non évalué | Non évalué |
 
-Le train descriptif de 43 693 lignes n'est pas utilisé directement. Seules les 41 197 commandes dont le label était déjà observable à la date de référence sont admises.
+L'ensemble d'entraînement descriptif de 43 693 lignes n'est pas utilisé directement. Seules les 41 197 commandes dont l'étiquette était déjà observable à la date de référence sont admises.
 
-Les labels de validation sont utilisés rétrospectivement pour mesurer la performance après leur observation. Ils ne participent ni à l'ajustement du prétraitement, ni à l'entraînement. Le test final ne participe à aucune décision de modèle, seuil, feature ou hyperparamètre.
+Les étiquettes de validation sont utilisées rétrospectivement pour mesurer la performance après leur observation. Elles ne participent ni à l'ajustement du prétraitement, ni à l'entraînement. Le test final ne participe à aucune décision de modèle, seuil, variable ou hyperparamètre.
 
 ### 4.2 Déséquilibre et dérive
 
-La prévalence du retard passe de 4,28 % dans le train à 10,80 % dans la validation. Cette différence affecte directement la précision, l'Average Precision et la calibration. Elle justifie une lecture conjointe des métriques de classement, des matrices de confusion et des résultats mensuels plutôt qu'un critère fondé sur l'accuracy.
+La prévalence du retard passe de 4,28 % dans l'ensemble d'entraînement à 10,80 % dans la validation. Cette différence affecte directement la précision, l'Average Precision et la calibration. Elle justifie une lecture conjointe des métriques de classement, des matrices de confusion et des résultats mensuels plutôt qu'un critère fondé sur l'exactitude.
 
 <a id="section-5"></a>
 
@@ -123,11 +123,11 @@ La prévalence du retard passe de 4,28 % dans le train à 10,80 % dans la valida
 
 Chaque modèle est encapsulé avec son propre `ColumnTransformer` dans un `Pipeline` :
 
-- **numériques** : imputation médiane apprise sur le train ; `StandardScaler` uniquement pour la régression logistique ;
+- **numériques** : imputation médiane apprise sur l'ensemble d'entraînement ; `StandardScaler` uniquement pour la régression logistique ;
 - **catégorielles** : imputation par la modalité la plus fréquente, puis `OneHotEncoder(handle_unknown="ignore")` ;
 - **booléennes** : conversion déterministe en `0.0`/`1.0`, puis imputation de la valeur la plus fréquente ;
 - **sortie dense** : activée explicitement pour `HistGradientBoostingClassifier` ;
-- **sortie sparse compatible** : conservée pour les autres modèles lorsque possible.
+- **sortie creuse compatible** : conservée pour les autres modèles lorsque possible.
 
 Chaque construction clone l'estimateur de sa définition. Cette isolation empêche une expérience secondaire, comme l'ablation GPS, de réajuster par inadvertance le classifieur d'un pipeline déjà entraîné.
 
@@ -137,12 +137,12 @@ Chaque construction clone l'estimateur de sa définition. Cette isolation empêc
 
 | Modèle | Configuration principale | Traitement du déséquilibre |
 |---|---|---|
-| `DummyClassifier` | stratégie `prior` | baseline de prévalence |
-| `LogisticRegression` | `lbfgs`, `max_iter=1000`, seed 42 | `class_weight="balanced"` |
-| `RandomForestClassifier` | 250 arbres, profondeur 12, feuille min. 10, seed 42 | `balanced_subsample` |
-| `HistGradientBoostingClassifier` | learning rate 0,05, 150 itérations, 31 feuilles, L2=1, seed 42 | `class_weight="balanced"` |
+| `DummyClassifier` | stratégie `prior` | référence de prévalence |
+| `LogisticRegression` | `lbfgs`, `max_iter=1000`, graine 42 | `class_weight="balanced"` |
+| `RandomForestClassifier` | 250 arbres, profondeur 12, feuille min. 10, graine 42 | `balanced_subsample` |
+| `HistGradientBoostingClassifier` | taux d'apprentissage 0,05, 150 itérations, 31 feuilles, L2=1, graine 42 | `class_weight="balanced"` |
 
-Aucune recherche exhaustive n'a été exécutée. Ces configurations bornées constituent une première comparaison, pas un tuning définitif.
+Aucune recherche exhaustive n'a été exécutée. Ces configurations bornées constituent une première comparaison, pas un réglage définitif.
 
 <a id="section-7"></a>
 
@@ -172,9 +172,9 @@ La classe positive est « en retard ».
 | Random Forest | 22 354 | 2 108 | 2 506 | 457 |
 | HistGradientBoosting | 19 429 | 5 033 | 2 089 | 874 |
 
-### 7.3 Écart train-validation
+### 7.3 Écart entraînement-validation
 
-| Modèle | AP train | AP validation | Lecture prudente |
+| Modèle | AP entraînement | AP validation | Lecture prudente |
 |---|---:|---:|---|
 | Dummy | 0,0428 | 0,1080 | reflète la différence de prévalence |
 | Régression logistique | 0,0806 | 0,1533 | AP non directement comparable avec une prévalence différente |
@@ -283,8 +283,8 @@ Ce répertoire est exclu de Git. Les fichiers `joblib` produits localement sont 
 
 ### 10.2 Rapports
 
-- `training_config.json` : scénario, features, distributions, paramètres, versions et hash des entrées ;
-- `validation_metrics.json` : métriques train et validation, seuil 0,5 et meilleur F1 ;
+- `training_config.json` : scénario, variables, distributions, paramètres, versions et empreinte des entrées ;
+- `validation_metrics.json` : métriques d'entraînement et de validation, seuil 0,5 et meilleur F1 ;
 - `threshold_analysis.json` : diagnostics de seuils pour chaque modèle ;
 - `robustness_analysis.json` : mois, États, calibration et ablation GPS ;
 - `feature_importance.json` : coefficients ou importances disponibles ;
@@ -311,9 +311,9 @@ Pour régénérer volontairement un dossier déjà peuplé :
 
 La suite ML contient 16 tests unitaires réussis. Elle couvre notamment :
 
-- le contrat et l'ordre exact des features ;
+- le contrat et l'ordre exact des variables ;
 - l'absence de colonnes de fuite dans la matrice modèle ;
-- le filtre de maturité des labels ;
+- le filtre de maturité des étiquettes ;
 - les bornes et l'absence de chevauchement temporel ;
 - l'imputation des valeurs manquantes ;
 - les catégories inconnues non apprises depuis la validation ;
@@ -327,7 +327,7 @@ La suite ML contient 16 tests unitaires réussis. Elle couvre notamment :
 Contrôles supplémentaires réalisés sur les artefacts réels :
 
 - rechargement réussi des quatre pipelines générés ;
-- égalité de l'ordre des neuf features après rechargement ;
+- égalité de l'ordre des neuf variables après rechargement ;
 - reproduction exacte des métriques enregistrées sur les 27 425 lignes de validation ;
 - vérification de toutes les tailles et empreintes SHA-256 du manifeste ;
 - confirmation qu'aucune prédiction n'a été exécutée sur le test final.
@@ -338,11 +338,11 @@ Les neuf scripts historiques de transformation et d'intégration ETL ont égalem
 
 ## 12. Limites et risques
 
-1. **Signal prédictif faible.** Une AP de 0,1533 dépasse la baseline de 0,1080, mais reste insuffisante pour revendiquer une performance opérationnelle robuste.
-2. **Dérive temporelle.** La prévalence et les performances changent fortement entre le train et les mois de validation.
+1. **Signal prédictif faible.** Une AP de 0,1533 dépasse la référence de 0,1080, mais reste insuffisante pour revendiquer une performance opérationnelle robuste.
+2. **Dérive temporelle.** La prévalence et les performances changent fortement entre l'entraînement et les mois de validation.
 3. **Calibration insuffisante.** Les probabilités pondérées sont éloignées des fréquences observées ; le candidat est un score de classement, pas une probabilité métier calibrée.
 4. **Hétérogénéité régionale.** Le rappel varie de 0 à presque 1 selon les États les plus représentés.
-5. **Features strictes limitées.** Le scénario de disponibilité à la création de commande exclut de nombreux prédicteurs potentiels ; tout enrichissement devra prouver sa disponibilité historique et l'absence de fuite.
+5. **Variables strictes limitées.** Le scénario de disponibilité à la création de commande exclut de nombreux prédicteurs potentiels ; tout enrichissement devra prouver sa disponibilité historique et l'absence de fuite.
 6. **GPS non historisé.** L'ablation est rassurante pour ce scénario, mais le référentiel reste une limite de gouvernance.
 7. **Seuil sans coût métier.** Le seuil maximisant le F1 ne représente pas nécessairement le compromis économique attendu.
 8. **Test final encore intact.** Aucun résultat de généralisation finale n'est disponible à ce stade, conformément au protocole.

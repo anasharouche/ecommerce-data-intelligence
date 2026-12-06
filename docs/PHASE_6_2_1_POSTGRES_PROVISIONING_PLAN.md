@@ -1,18 +1,18 @@
-# Phase 6.2.1 — Plan de provisioning PostgreSQL read-only
+# Phase 6.2.1 — Plan de provisionnement PostgreSQL en lecture seule
 
 > **Statut : préparation terminée, approbation d'exécution en attente.**
 > Aucun `CREATE ROLE`, `ALTER ROLE`, `GRANT` ou `REVOKE` n'a été exécuté pendant cette étape.
 
-## 1. Executive Summary
+## 1. Synthèse
 
-L'audit administratif live place le projet dans le **SCÉNARIO B** : `ecommerce_user` possède la base `ecommerce_dw`, les schémas métier et les sept vues analytiques, mais il n'est ni superuser ni `CREATEROLE`. Il peut donc accorder les privilèges minimaux sur ses objets, mais il ne peut pas créer ni administrer le rôle `ecommerce_api_readonly`.
+L'audit administratif réel place le projet dans le **SCÉNARIO B** : `ecommerce_user` possède la base `ecommerce_dw`, les schémas métier et les sept vues analytiques, mais il n'est ni superutilisateur ni `CREATEROLE`. Il peut donc accorder les privilèges minimaux sur ses objets, mais il ne peut pas créer ni administrer le rôle `ecommerce_api_readonly`.
 
-Le provisioning nécessite deux responsabilités distinctes :
+Le provisionnement nécessite deux responsabilités distinctes :
 
-1. un compte PostgreSQL superuser explicitement autorisé, normalement `postgres` dans l'installation locale, pour créer le rôle, poser ses paramètres, définir son secret et activer `LOGIN` ;
+1. un compte PostgreSQL superutilisateur explicitement autorisé, normalement `postgres` dans l'installation locale, pour créer le rôle, poser ses paramètres, définir son secret et activer `LOGIN` ;
 2. `ecommerce_user`, propriétaire des objets, pour accorder `CONNECT`, `USAGE` et les sept `SELECT` nominatifs.
 
-Le plan utilise une activation progressive : le rôle est créé en `NOLOGIN` et sans mot de passe, les grants sont appliqués, puis le secret est défini interactivement et `LOGIN` est activé en dernier. Un échec intermédiaire laisse donc un rôle non connectable. Aucun nettoyage destructif ou `DROP ROLE` automatique n'est prévu.
+Le plan utilise une activation progressive : le rôle est créé en `NOLOGIN` et sans mot de passe, les privilèges sont accordés, puis le secret est défini interactivement et `LOGIN` est activé en dernier. Un échec intermédiaire laisse donc un rôle non connectable. Aucun nettoyage destructif ou `DROP ROLE` automatique n'est prévu.
 
 La conservation de `PUBLIC TEMPORARY` sur `ecommerce_dw` a été explicitement acceptée pour le développement local. Le plan ne modifie aucune ACL globale et n'affecte pas Power BI, l'ETL ou les autres utilisateurs.
 
@@ -29,11 +29,11 @@ La conservation de `PUBLIC TEMPORARY` sur `ecommerce_dw` a été explicitement a
 | Base | `ecommerce_dw` |
 | Compte propriétaire | `ecommerce_user` |
 | Rôle cible | absent lors du contrôle administratif |
-| Vues | sept vues ordinaires definer présentes |
+| Vues | sept vues ordinaires utilisant les droits de leur propriétaire présentes |
 | `security_invoker` | absent |
 | RLS | absent |
 | ACL métier publiques | aucune sur `analytics`, `dw`, `staging` et leurs relations |
-| Default privileges personnalisés | aucun |
+| Privilèges par défaut personnalisés | aucun |
 | `PUBLIC CONNECT` | conservé |
 | `PUBLIC TEMPORARY` | conservé et accepté pour le local |
 | `PUBLIC USAGE` sur `public` | conservé |
@@ -75,7 +75,7 @@ Empreinte SHA-256 de la sortie temporaire :
 
 ### 3.1 Attributs de `ecommerce_user`
 
-| Attribut | Valeur live |
+| Attribut | Valeur réelle |
 |---|---:|
 | `LOGIN` | oui |
 | `SUPERUSER` | non |
@@ -84,9 +84,9 @@ Empreinte SHA-256 de la sortie temporaire :
 | `INHERIT` | oui |
 | `REPLICATION` | non |
 | `BYPASSRLS` | non |
-| Memberships | aucun |
+| Appartenances | aucune |
 
-### 3.2 Ownership et capacité de grant
+### 3.2 Propriété et capacité d'accorder des privilèges
 
 `ecommerce_user` :
 
@@ -97,7 +97,7 @@ Empreinte SHA-256 de la sortie temporaire :
 - possède `USAGE`/`CREATE` sur les schémas métier ;
 - possède `SELECT` sur les sept vues.
 
-Il peut donc accorder les privilèges d'objet minimaux. L'ownership ne lui donne toutefois pas `CREATEROLE`.
+Il peut donc accorder les privilèges d'objet minimaux. La propriété ne lui donne toutefois pas `CREATEROLE`.
 
 ### 3.3 Rôle cible
 
@@ -111,13 +111,13 @@ Il peut donc accorder les privilèges d'objet minimaux. L'ownership ne lui donne
 
 Compte requis pour les opérations de rôle :
 
-- un rôle PostgreSQL superuser explicitement autorisé ;
+- un rôle PostgreSQL superutilisateur explicitement autorisé ;
 - dans l'installation locale standard, le compte attendu est `postgres`, mais ce compte n'est **pas encore autorisé** par le présent prompt ;
 - aucun secret administrateur ne doit être communiqué à Codex, stocké dans un fichier ou injecté automatiquement.
 
-Un simple compte `CREATEROLE` n'est pas retenu : les versions PostgreSQL récentes peuvent donner au créateur une option administrative sur le nouveau rôle. Utiliser un superuser explicitement autorisé évite ce membership automatique et permet de conserver le contrat « aucun membership » sans ajouter de `REVOKE` correctif.
+Un simple compte `CREATEROLE` n'est pas retenu : les versions PostgreSQL récentes peuvent donner au créateur une option administrative sur le nouveau rôle. Utiliser un superutilisateur explicitement autorisé évite cette appartenance automatique et permet de conserver le contrat « aucune appartenance » sans ajouter de `REVOKE` correctif.
 
-Compte requis pour les grants d'objet :
+Compte requis pour accorder les privilèges d'objet :
 
 - `ecommerce_user`, en tant que propriétaire de la base, du schéma `analytics` et des sept vues.
 
@@ -132,12 +132,12 @@ Cette séparation réduit l'usage du compte administrateur aux seules opération
 | Nom | `ecommerce_api_readonly` |
 | Connexion | `LOGIN` |
 | Héritage | `NOINHERIT` |
-| Superuser | `NOSUPERUSER` |
+| Superutilisateur | `NOSUPERUSER` |
 | Création de bases | `NOCREATEDB` |
 | Création de rôles | `NOCREATEROLE` |
 | Réplication | `NOREPLICATION` |
 | Bypass RLS | `NOBYPASSRLS` |
-| Memberships | aucun |
+| Appartenances | aucune |
 | Objets possédés | aucun |
 
 Privilèges directs autorisés :
@@ -162,19 +162,19 @@ Le rôle est initialement créé avec :
 
 - `NOLOGIN` ;
 - `PASSWORD NULL` ;
-- aucun membership ;
+- aucune appartenance ;
 - aucun privilège d'objet.
 
-Il ne peut donc pas ouvrir de session pendant que le provisioning est incomplet.
+Il ne peut donc pas ouvrir de session pendant que le provisionnement est incomplet.
 
 ### 6.2 Pourquoi ne pas placer `\password` dans la transaction de création
 
 `\password` est une méta-commande `psql` qui demande le secret puis émet une commande de modification du mot de passe. Le plan ne suppose pas qu'elle participe à la transaction précédente.
 
-Le workflow est volontairement séparé :
+Le flux de travail est volontairement séparé :
 
 1. transaction administrateur : création `NOLOGIN` et paramètres ;
-2. transaction propriétaire : grants minimaux ;
+2. transaction propriétaire : privilèges minimaux ;
 3. opération interactive administrateur : définition du mot de passe ;
 4. commande administrateur distincte : activation `LOGIN` seulement après confirmation du succès du mot de passe.
 
@@ -183,14 +183,14 @@ Si la saisie du mot de passe échoue ou est annulée, l'opérateur ne doit pas e
 ### 6.3 Secret
 
 - saisie deux fois via `\password ecommerce_api_readonly` ;
-- aucune valeur dans SQL, PowerShell, Git, logs, rapports ou messages Codex ;
+- aucune valeur dans SQL, PowerShell, Git, journaux, rapports ou messages Codex ;
 - `password_encryption` positionné à `scram-sha-256` dans la session administrateur ;
 - validation préalable de la compatibilité `pg_hba.conf` par l'opérateur autorisé ;
 - aucun `PGPASSWORD` en clair.
 
 ## 7. SQL exact proposé — Étape 1 administrateur
 
-Exécuteur requis : compte superuser explicitement autorisé, attendu `postgres` dans l'environnement local.
+Exécuteur requis : compte superutilisateur explicitement autorisé, attendu `postgres` dans l'environnement local.
 
 Ce script crée un rôle non connectable et pose ses paramètres. Il s'arrête si la base, l'autorité de l'opérateur ou l'absence du rôle ne sont pas conformes.
 
@@ -272,7 +272,7 @@ COMMIT;
 
 Exécuteur requis : `ecommerce_user`.
 
-Le script refuse de grant si le rôle manque, est déjà connectable, possède un attribut administratif ou participe à un membership.
+Le script refuse d'accorder des privilèges si le rôle manque, est déjà connectable, possède un attribut administratif ou participe à une appartenance.
 
 ```sql
 \set ON_ERROR_STOP on
@@ -371,17 +371,17 @@ COMMIT;
 - ajoute `USAGE` sur le seul schéma `analytics` ;
 - ajoute sept `SELECT` nominatifs ;
 - aucun droit sur `dw`, `staging`, séquence ou fonction ;
-- aucun droit d'écriture, création, administration ou membership ;
+- aucun droit d'écriture, création, administration ou appartenance ;
 - aucun changement à `PUBLIC`.
 
-## 8A. Gate de sécurité préactivation — strictement read-only
+## 8A. Barrière de sécurité préactivation — strictement en lecture seule
 
-Exécuteur prévu : superuser `postgres` explicitement autorisé, après les Étapes 1 et 2 et avant toute définition de mot de passe.
+Exécuteur prévu : superutilisateur `postgres` explicitement autorisé, après les Étapes 1 et 2 et avant toute définition de mot de passe.
 
 Le script ci-dessous ne modifie rien. Il contrôle les privilèges **effectifs**, y compris ceux reçus via `PUBLIC`, et retourne :
 
 - code `0` avec verdict `PASS` si toutes les assertions sont vraies ;
-- code `3` `psql` avec verdict `FAIL` si une assertion est fausse ;
+- code `3` de `psql` avec verdict `FAIL` si une assertion est fausse ;
 - un code non nul `psql` si une requête échoue grâce à `ON_ERROR_STOP`.
 
 Le chemin temporaire prévu lors d'une future exécution est :
@@ -1039,7 +1039,7 @@ SELECT 1 / 0 AS deliberate_nonzero_stop;
 - L'état du rôle est réaudité et un nouveau plan est soumis si une assertion échoue.
 - Après `PASS`, la procédure peut seulement passer à l'Étape 3 déjà approuvée.
 
-## 9. Opérations exactes proposées — Étape 3 secret et activation
+## 9. Opérations exactes proposées — Étape 3 : secret et activation
 
 Exécuteur requis : le même compte administrateur autorisé qu'à l'Étape 1.
 
@@ -1065,25 +1065,25 @@ Attendu avant le secret : rôle présent, `rolcanlogin=false`, tous les attribut
 
 ### 9.2 Définition interactive du secret
 
-La définition reste interactive avec `\password` ; le secret n'apparaît ni dans le script, ni dans l'historique, ni dans une variable d'environnement. Pour éviter toute poursuite après un échec, cette méta-commande est exécutée par le script top-level de finalisation décrit en 9B :
+La définition reste interactive avec `\password` ; le secret n'apparaît ni dans le script, ni dans l'historique, ni dans une variable d'environnement. Pour éviter toute poursuite après un échec, cette méta-commande est exécutée par le script de finalisation de niveau supérieur décrit en 9B :
 
 ```sql
 SET password_encryption = 'scram-sha-256';
 \password ecommerce_api_readonly
 ```
 
-`ON_ERROR_STOP` est actif dans ce script top-level. En cas d'erreur de `\password`, le processus `psql` se termine avec un code non nul et n'atteint pas le gate ni l'activation.
+`ON_ERROR_STOP` est actif dans ce script de niveau supérieur. En cas d'erreur de `\password`, le processus `psql` se termine avec un code non nul et n'atteint ni la barrière ni l'activation.
 
 ### 9.3 Activation finale
 
-La commande suivante ne doit pas être saisie isolément. Elle est placée après le second gate dans le script top-level de finalisation :
+La commande suivante ne doit pas être saisie isolément. Elle est placée après la seconde barrière dans le script de finalisation de niveau supérieur :
 
 ```sql
 ALTER ROLE ecommerce_api_readonly LOGIN;
 RESET password_encryption;
 ```
 
-`ALTER ROLE ... LOGIN` est la dernière mutation du provisioning. Le script top-level ne l'atteint que si `\password` réussit et si le gate complet avec `require_password=1` rend `PASS`. Si elle échoue, le rôle reste `NOLOGIN` et aucune nouvelle tentative automatique n'est effectuée.
+`ALTER ROLE ... LOGIN` est la dernière mutation du provisionnement. Le script de niveau supérieur ne l'atteint que si `\password` réussit et si la barrière complète avec `require_password=1` rend `PASS`. Si elle échoue, le rôle reste `NOLOGIN` et aucune nouvelle tentative automatique n'est effectuée.
 
 ## 9A. Validation postactivation — connexion réelle du compte API
 
@@ -1487,7 +1487,7 @@ SELECT 1 / 0 AS deliberate_nonzero_stop;
 
 ## 9B. Procédure PowerShell/psql préparée
 
-Les blocs SQL mutatifs, read-only et de finalisation doivent être enregistrés dans cinq fichiers temporaires distincts au moment de l'exécution autorisée :
+Les blocs SQL mutatifs, en lecture seule et de finalisation doivent être enregistrés dans cinq fichiers temporaires distincts au moment de l'exécution autorisée :
 
 ```text
 $env:TEMP\phase_6_2_1_01_admin_create_nologin.sql
@@ -1501,7 +1501,7 @@ Les scripts mutatifs 01 et 02 ne doivent jamais être mélangés aux scripts de 
 
 ### Étape 1 — création `NOLOGIN`
 
-Compte : `postgres`, superuser explicitement autorisé.
+Compte : `postgres`, superutilisateur explicitement autorisé.
 
 ```powershell
 $provisionPsql = 'C:\Program Files\PostgreSQL\18\bin\psql.exe'
@@ -1522,7 +1522,7 @@ if ($LASTEXITCODE -ne 0) {
 
 Résultat attendu : rôle créé en `NOLOGIN`, paramètres enregistrés, transaction commitée. Condition d'arrêt : tout code non nul. Reprise : audit de l'existence et des attributs avant toute nouvelle action.
 
-### Étape 2 — grants minimaux
+### Étape 2 — privilèges minimaux
 
 Compte : `ecommerce_user`.
 
@@ -1543,9 +1543,9 @@ if ($LASTEXITCODE -ne 0) {
 
 Résultat attendu : uniquement `CONNECT`, `USAGE analytics` et sept `SELECT`. Condition d'arrêt : tout code non nul. Reprise : audit des ACL ; aucune relance aveugle.
 
-### Étape 3 — gate préactivation
+### Étape 3 — barrière préactivation
 
-Compte : `postgres`. Script strictement read-only.
+Compte : `postgres`. Script strictement en lecture seule.
 
 ```powershell
 & $provisionPsql `
@@ -1567,7 +1567,7 @@ Résultat attendu : `PASS`, `ROLLBACK`, code 0. Toute autre sortie arrête la pr
 
 ### Étape 4 — secret interactif et activation
 
-Compte : `postgres`. Enregistrer exactement le script top-level suivant dans `$env:TEMP\phase_6_2_1_05_finalize_login.sql`. `\password` reste interactif, mais l'enchaînement technique est fail-closed : aucune activation n'est possible si le secret ou le second gate échoue.
+Compte : `postgres`. Enregistrer exactement le script de niveau supérieur suivant dans `$env:TEMP\phase_6_2_1_05_finalize_login.sql`. `\password` reste interactif, mais l'enchaînement technique s'arrête en cas d'échec : aucune activation n'est possible si le secret ou la seconde barrière échoue.
 
 ```sql
 \set ON_ERROR_STOP on
@@ -1613,9 +1613,9 @@ SELECT 1 / 0 AS deliberate_nonzero_stop;
 \endif
 ```
 
-`\ir` résout le script 03 relativement au répertoire du script 05. Le script 03 ne sélectionne jamais le hash ; il vérifie seulement que `rolpassword` est non nul et porte le préfixe SCRAM attendu dans `pg_authid`. Il réexécute attributs, memberships, ACL directes/effectives, fonctions et paramètres.
+`\ir` résout le script 03 relativement au répertoire du script 05. Le script 03 ne sélectionne jamais l'empreinte ; il vérifie seulement que `rolpassword` est non nul et porte le préfixe SCRAM attendu dans `pg_authid`. Il réexécute attributs, appartenances, ACL directes/effectives, fonctions et paramètres.
 
-Lancer ensuite le script 05 comme fichier top-level, et non par saisie fragmentée :
+Lancer ensuite le script 05 comme fichier de niveau supérieur, et non par saisie fragmentée :
 
 ```powershell
 & $provisionPsql `
@@ -1632,13 +1632,13 @@ if ($LASTEXITCODE -ne 0) {
 }
 ```
 
-Un FAIL du script inclus provoque une erreur SQL volontaire. Avec `ON_ERROR_STOP`, tous les scripts actifs se terminent et le processus top-level rend un code non nul ; `ALTER ROLE ... LOGIN` n'est alors jamais atteint. La branche `\else` du wrapper constitue une défense supplémentaire contre une valeur fausse ou inattendue.
+Un FAIL du script inclus provoque une erreur SQL volontaire. Avec `ON_ERROR_STOP`, tous les scripts actifs se terminent et le processus de niveau supérieur rend un code non nul ; `ALTER ROLE ... LOGIN` n'est alors jamais atteint. La branche `\else` du script enveloppe constitue une défense supplémentaire contre une valeur fausse ou inattendue.
 
 Condition d'arrêt : code non nul, annulation, absence de `PASS` ou état différent de `NOLOGIN` avant le secret. Reprise : le rôle reste normalement `NOLOGIN`; son état doit être réaudité avant toute action.
 
 ### Étape 5 — validation postactivation
 
-Compte : `ecommerce_api_readonly`. Script strictement read-only.
+Compte : `ecommerce_api_readonly`. Script strictement en lecture seule.
 
 ```powershell
 & $provisionPsql `
@@ -1682,7 +1682,7 @@ if ($postgresIntegrationExit -ne 0) {
 }
 ```
 
-Pour un smoke test local, dans un terminal où le secret est déjà injecté de manière sécurisée :
+Pour un test de bon fonctionnement local, dans un terminal où le secret est déjà injecté de manière sécurisée :
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn src.api.main:app `
@@ -1697,7 +1697,7 @@ Invoke-RestMethod 'http://127.0.0.1:8000/api/v1/health/live'
 Invoke-RestMethod 'http://127.0.0.1:8000/api/v1/health/ready'
 ```
 
-Attendus : HTTP 200 pour liveness et readiness. Arrêter Uvicorn avec `Ctrl+C`, puis retirer les variables sensibles du processus. Aucun DSN ne doit être imprimé.
+Attendus : HTTP 200 pour la vitalité et la disponibilité. Arrêter Uvicorn avec `Ctrl+C`, puis retirer les variables sensibles du processus. Aucun DSN ne doit être imprimé.
 
 Après tous les tests et l'arrêt d'Uvicorn :
 
@@ -1705,32 +1705,32 @@ Après tous les tests et l'arrêt d'Uvicorn :
 Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
 ```
 
-## 10. Cohérence read-only et timeouts
+## 10. Cohérence de la lecture seule et des délais d'expiration
 
-| Mécanisme | PostgreSQL rôle/base | Backend | Rôle |
+| Mécanisme | PostgreSQL rôle/base | API | Rôle |
 |---|---:|---:|---|
-| Transactions read-only | `default_transaction_read_only=on` | option de connexion identique | défense en profondeur |
-| Timeout SQL | `5s` | `DB_STATEMENT_TIMEOUT=5000` ms | borne serveur et client |
-| Timeout de lock | `2s` | aucun doublon requis | évite une attente de lock longue |
-| Idle in transaction | `30s` | cycle de vie contrôlé | libère les sessions oubliées |
+| Transactions en lecture seule | `default_transaction_read_only=on` | option de connexion identique | défense en profondeur |
+| Délai d'expiration SQL | `5s` | `DB_STATEMENT_TIMEOUT=5000` ms | borne serveur et client |
+| Délai d'expiration de verrou | `2s` | aucun doublon requis | évite une longue attente de verrou |
+| Inactivité en transaction | `30s` | cycle de vie contrôlé | libère les sessions oubliées |
 | Connexion | — | `DB_CONNECT_TIMEOUT=5` s | borne l'établissement réseau |
 | Acquisition pool | — | `DB_POOL_TIMEOUT=10` s | borne l'attente du pool |
-| Pool | — | taille `5`, overflow `5` | maximum local de 10 connexions |
+| Pool | — | taille `5`, débordement `5` | maximum local de 10 connexions |
 
-La sécurité principale repose sur les ACL : sans droits d'écriture ni accès à `dw`/`staging`, désactiver un paramètre read-only ne donnerait pas de capacité d'écriture métier. Les paramètres et timeouts limitent les erreurs et l'impact opérationnel.
+La sécurité principale repose sur les ACL : sans droits d'écriture ni accès à `dw`/`staging`, désactiver un paramètre de lecture seule ne donnerait pas de capacité d'écriture métier. Les paramètres et délais d'expiration limitent les erreurs et l'impact opérationnel.
 
 Aucune `CONNECTION LIMIT` n'est ajoutée arbitrairement au rôle. Le pool applicatif local est déjà borné ; une limite serveur devra être décidée à partir du nombre futur d'instances.
 
 ### 10.1 Normalisation fiable des paramètres
 
-PostgreSQL peut représenter une même durée sous plusieurs formes textuelles, par exemple `5s` ou `5000ms`. Les gates ne comparent donc plus les chaînes brutes :
+PostgreSQL peut représenter une même durée sous plusieurs formes textuelles, par exemple `5s` ou `5000ms`. Les barrières ne comparent donc plus les chaînes brutes :
 
 - `default_transaction_read_only` et `transaction_read_only` sont convertis en `boolean` ;
 - les valeurs persistées acceptent les unités PostgreSQL `us`, `ms`, `s`, `min`, `h`, `d` ainsi que les nombres nus en millisecondes ;
 - elles sont normalisées en millisecondes numériques avant comparaison ;
 - les valeurs effectives utilisent `pg_settings.setting` avec `pg_settings.unit = 'ms'`.
 
-Le gate préactivation lit les valeurs enregistrées dans `pg_db_role_setting`, supprime les espaces, sépare le nom et la valeur, vérifie qu'il existe exactement quatre paramètres pour `ecommerce_dw`, puis normalise les trois durées. Le contrôle postactivation lit les valeurs canoniques de la session réelle dans `pg_settings`.
+La barrière préactivation lit les valeurs enregistrées dans `pg_db_role_setting`, supprime les espaces, sépare le nom et la valeur, vérifie qu'il existe exactement quatre paramètres pour `ecommerce_dw`, puis normalise les trois durées. Le contrôle postactivation lit les valeurs canoniques de la session réelle dans `pg_settings`.
 
 Cette méthode est compatible PostgreSQL 18.1 et indépendante de l'unité d'affichage choisie par le serveur. Toute valeur absente produit `NULL`, puis `COALESCE(..., false)` ou l'agrégation globale fait échouer le verdict au lieu de laisser continuer la procédure.
 
@@ -1740,62 +1740,62 @@ Les ACL directes sont lues avec `aclexplode` sur les ACL brutes, en remplaçant 
 
 Contrat direct exact :
 
-- base : une entrée `CONNECT`, sans grant option ;
-- schéma : une entrée `USAGE` sur `analytics`, sans grant option ;
-- relations : sept entrées `SELECT`, une par vue approuvée, sans grant option ;
-- aucune ACL directe sur fonction, type, colonne, privilège par défaut, langage, large object, foreign-data wrapper, foreign server, tablespace ou paramètre de configuration.
+- base : une entrée `CONNECT`, sans option d'octroi ;
+- schéma : une entrée `USAGE` sur `analytics`, sans option d'octroi ;
+- relations : sept entrées `SELECT`, une par vue approuvée, sans option d'octroi ;
+- aucune ACL directe sur fonction, type, colonne, privilège par défaut, langage, objet volumineux, enveloppeur de données étrangères, serveur étranger, espace de tables ou paramètre de configuration.
 
 Les fonctions `has_*_privilege` restent utilisées séparément pour mesurer les privilèges effectifs. Elles incluent les droits reçus de `PUBLIC`, notamment `CONNECT`, `TEMPORARY` et `USAGE public`. Un droit direct correct ne peut donc pas masquer un droit effectif supplémentaire.
 
-Les ACL directes et leurs `is_grantable` sont contrôlées sur les tableaux ACL bruts. Les droits `PUBLIC` ne sont pas supprimés ni recopiés dans le contrat direct : ils sont évalués séparément par les fonctions `has_*_privilege`. Cette séparation évite de confondre un grant explicite au rôle et un droit hérité de la pseudo-role `PUBLIC`.
+Les ACL directes et leurs `is_grantable` sont contrôlées sur les tableaux ACL bruts. Les droits `PUBLIC` ne sont pas supprimés ni recopiés dans le contrat direct : ils sont évalués séparément par les fonctions `has_*_privilege`. Cette séparation évite de confondre un privilège explicitement accordé au rôle et un droit hérité du pseudo-rôle `PUBLIC`.
 
 ### 10.3 Fonctions applicatives et limites du contrôle
 
-Les gates refusent tout `EXECUTE` effectif sur une fonction située dans `analytics`, `dw`, `staging` ou `public`, car aucune fonction applicative n'est requise par le contrat actuel. Ils refusent également toute ACL fonction directe au rôle.
+Les barrières refusent tout `EXECUTE` effectif sur une fonction située dans `analytics`, `dw`, `staging` ou `public`, car aucune fonction applicative n'est requise par le contrat actuel. Elles refusent également toute ACL fonction directe au rôle.
 
 Les fonctions intégrées de `pg_catalog` et `information_schema` sont exclues de cette interdiction : leurs permissions système, souvent accordées à `PUBLIC`, sont nécessaires au fonctionnement normal de PostgreSQL et ne constituent pas des privilèges applicatifs.
 
 Limites documentées :
 
 - le contrôle vérifie les ACL et l'emplacement des fonctions, pas le comportement interne d'une future fonction ;
-- toute fonction applicative future nécessitera une allowlist et un audit `SECURITY DEFINER`/`search_path` séparés ;
-- les droits `PUBLIC` éventuels sur d'autres bases du cluster restent hors du périmètre de `ecommerce_dw` ;
+- toute fonction applicative future nécessitera une liste d'autorisation et un audit `SECURITY DEFINER`/`search_path` séparés ;
+- les droits `PUBLIC` éventuels sur d'autres bases de la grappe restent hors du périmètre de `ecommerce_dw` ;
 - les objets système ne sont pas traités comme des objets métier inattendus.
 
-Le plan refuse en revanche tout grant direct supplémentaire au rôle sur les autres familles d'objets cataloguées ci-dessus. Il ne cherche pas à interdire les droits système intégrés ou les droits `PUBLIC` indispensables à la résolution de types, aux langages de confiance et aux fonctions internes normales.
+Le plan refuse en revanche tout privilège direct supplémentaire au rôle sur les autres familles d'objets cataloguées ci-dessus. Il ne cherche pas à interdire les droits système intégrés ou les droits `PUBLIC` indispensables à la résolution de types, aux langages de confiance et aux fonctions internes normales.
 
-### 10.4 Arrêt fail-closed et codes de sortie
+### 10.4 Arrêt en cas d'échec et codes de sortie
 
 Les scripts n'utilisent pas `\quit` avec un argument numérique : PostgreSQL 18.1 ne documente pas cette forme comme un moyen de choisir le code de sortie, et un `\quit` rencontré dans un fichier inclus ne termine que ce fichier.
 
-Chaque branche `FAIL` des gates suit donc cet ordre :
+Chaque branche `FAIL` des barrières suit donc cet ordre :
 
 1. afficher explicitement `FAIL` ;
 2. exécuter `ROLLBACK` ;
 3. exécuter volontairement `SELECT 1 / 0` ;
-4. laisser `ON_ERROR_STOP` terminer tous les scripts actifs et faire retourner un code `psql` non nul au processus top-level lancé avec `-f`.
+4. laisser `ON_ERROR_STOP` terminer tous les scripts actifs et faire retourner un code `psql` non nul au processus de niveau supérieur lancé avec `-f`.
 
-Une branche `PASS` affiche `PASS`, exécute `ROLLBACK` et se termine normalement avec le code 0. Les verdicts finaux utilisent `COALESCE(..., false)` ; une valeur SQL inattendue ou `NULL` ne peut donc pas être interprétée comme un succès. Une erreur SQL survenue avant le verdict arrête immédiatement le script ; si la transaction read-only est encore ouverte, sa fermeture de connexion entraîne son abandon côté serveur.
+Une branche `PASS` affiche `PASS`, exécute `ROLLBACK` et se termine normalement avec le code 0. Les verdicts finaux utilisent `COALESCE(..., false)` ; une valeur SQL inattendue ou `NULL` ne peut donc pas être interprétée comme un succès. Une erreur SQL survenue avant le verdict arrête immédiatement le script ; si la transaction en lecture seule est encore ouverte, sa fermeture de connexion entraîne son abandon côté serveur.
 
-Le script 05 est lui-même top-level. Il inclut le gate 03 avec `\ir`, qui résout le chemin relativement à son propre répertoire. Un échec dans le gate inclus interrompt aussi le script 05 sous `ON_ERROR_STOP`, avant la ligne `ALTER ROLE ... LOGIN`.
+Le script 05 est lui-même de niveau supérieur. Il inclut la barrière 03 avec `\ir`, qui résout le chemin relativement à son propre répertoire. Un échec dans la barrière incluse interrompt aussi le script 05 sous `ON_ERROR_STOP`, avant la ligne `ALTER ROLE ... LOGIN`.
 
 ## 11. Idempotence, erreurs et états partiels
 
 | Point d'échec | État obtenu | Action autorisée |
 |---|---|---|
 | Précondition Étape 1 | aucune mutation | corriger le contexte puis demander validation si nécessaire |
-| Transaction Étape 1 | rollback de création/paramètres | diagnostiquer ; ne pas relancer automatiquement |
-| Après Étape 1, avant grants | rôle `NOLOGIN`, sans secret | exécuter l'audit du rôle puis reprendre l'Étape 2 |
-| Transaction Étape 2 | rollback des grants de cette transaction | diagnostiquer ; rôle reste `NOLOGIN` |
-| Après grants, échec `\password` | rôle `NOLOGIN` avec grants | corriger l'authentification puis reprendre uniquement le secret |
-| Mot de passe réussi, activation échouée | rôle `NOLOGIN` avec secret et grants | diagnostiquer puis reprendre uniquement `LOGIN` après approbation |
+| Transaction Étape 1 | annulation de la création et des paramètres | diagnostiquer ; ne pas relancer automatiquement |
+| Après Étape 1, avant octroi des privilèges | rôle `NOLOGIN`, sans secret | exécuter l'audit du rôle puis reprendre l'Étape 2 |
+| Transaction Étape 2 | annulation des privilèges accordés par cette transaction | diagnostiquer ; rôle reste `NOLOGIN` |
+| Après octroi, échec `\password` | rôle `NOLOGIN` avec privilèges | corriger l'authentification puis reprendre uniquement le secret |
+| Mot de passe réussi, activation échouée | rôle `NOLOGIN` avec secret et privilèges | diagnostiquer puis reprendre uniquement `LOGIN` après approbation |
 | Activation réussie, validation échouée | rôle connectable | arrêter ; demander une autorisation de confinement `NOLOGIN` |
 
-Les scripts de création s'arrêtent si le rôle existe. Les grants PostgreSQL sont techniquement répétables, mais aucune réexécution automatique n'est permise. L'état doit d'abord être audité.
+Les scripts de création s'arrêtent si le rôle existe. Les privilèges PostgreSQL sont techniquement réaccordables, mais aucune réexécution automatique n'est permise. L'état doit d'abord être audité.
 
-Aucune suppression automatique n'est proposée. Un futur `DROP ROLE` exigerait une vérification d'ownership/dépendances et une approbation distincte.
+Aucune suppression automatique n'est proposée. Un futur `DROP ROLE` exigerait une vérification de propriété et des dépendances ainsi qu'une approbation distincte.
 
-## 12. Plan de validation post-provisioning
+## 12. Plan de validation après provisionnement
 
 Un rapport séparé `PHASE_6_2_1_POSTGRES_PROVISIONING_VALIDATION.md` ne sera créé qu'après exécution et observation réelles.
 
@@ -1804,10 +1804,10 @@ Un rapport séparé `PHASE_6_2_1_POSTGRES_PROVISIONING_VALIDATION.md` ne sera cr
 Vérifier :
 
 - attributs exacts du rôle ;
-- absence de memberships ;
+- absence d'appartenances ;
 - absence d'objets possédés ;
 - quatre paramètres rôle/base ;
-- grants directs exacts ;
+- privilèges directs exacts ;
 - privilèges effectifs, y compris `PUBLIC`.
 
 ### 12.2 Privilèges attendus
@@ -1839,11 +1839,11 @@ Les refus d'écriture et d'accès direct doivent être prouvés par `has_*_privi
 Après validation PostgreSQL :
 
 1. configurer localement `DATABASE_URL` sans l'afficher ni le commiter ;
-2. vérifier que le username est `ecommerce_api_readonly` sans journaliser le DSN ;
+2. vérifier que le nom d'utilisateur est `ecommerce_api_readonly` sans journaliser le DSN ;
 3. exécuter `python -m pytest tests/api -q -W error` ;
 4. activer volontairement `RUN_POSTGRES_INTEGRATION_TESTS=true` ;
-5. exécuter uniquement le test PostgreSQL opt-in ;
-6. vérifier liveness 200, readiness 200 et fermeture du pool ;
+5. exécuter uniquement le test PostgreSQL activé explicitement ;
+6. vérifier la vitalité 200, la disponibilité 200 et la fermeture du pool ;
 7. retirer les variables de processus.
 
 Aucun test d'intégration n'est exécuté au stade actuel.
@@ -1868,16 +1868,16 @@ Compromis documenté :
 |---|---|---|
 | utilisation non autorisée de `postgres` | critique | autorisation nominative obligatoire avant connexion |
 | secret exposé | critique | `\password`, aucune variable ou sortie contenant le secret |
-| rôle activé avant grants complets | élevée | création `NOLOGIN`, activation en dernier |
-| état partiel après erreur | moyenne | étapes séparées, audit avant reprise, aucun drop automatique |
+| rôle activé avant privilèges complets | élevée | création `NOLOGIN`, activation en dernier |
+| état partiel après erreur | moyenne | étapes séparées, audit avant reprise, aucune suppression automatique |
 | droit temporaire public | moyenne | accepté localement, révision avant déploiement |
 | privilège accordé trop largement | critique | sept vues nommées, aucun `ALL TABLES` |
-| accès direct au DW | critique | aucun grant sur `dw`/`staging`, validation effective |
+| accès direct au DW | critique | aucun privilège accordé sur `dw`/`staging`, validation effective |
 | `default_transaction_read_only` désactivable | moyenne | ACL comme protection principale |
-| future vue non accessible | faible et souhaité | audit puis grant explicite |
-| changement d'owner ou de vue | élevée | réaudit avant toute évolution SQL |
-| charge de requête analytique | moyenne | timeouts et mesures ultérieures, aucune optimisation improvisée |
-| droits `PUBLIC` sur d'autres bases du cluster | moyenne | hors périmètre de cette base ; audit séparé avant tout déploiement partagé |
+| future vue non accessible | faible et souhaité | audit puis privilège explicite |
+| changement de propriétaire ou de vue | élevée | réaudit avant toute évolution SQL |
+| charge de requête analytique | moyenne | délais d'expiration et mesures ultérieures, aucune optimisation improvisée |
+| droits `PUBLIC` sur d'autres bases de la grappe | moyenne | hors périmètre de cette base ; audit séparé avant tout déploiement partagé |
 
 ## 15. Plan d'exécution après approbation
 
@@ -1886,21 +1886,21 @@ Compromis documenté :
 3. Exécuter exactement l'Étape 1 administrateur.
 4. Arrêter en cas d'erreur ; ne pas réexécuter automatiquement.
 5. Ouvrir une session séparée `ecommerce_user`.
-6. Exécuter exactement l'Étape 2 de grants.
-7. Exécuter le gate préactivation read-only avec `postgres`.
+6. Exécuter exactement l'Étape 2 d'octroi des privilèges.
+7. Exécuter la barrière préactivation en lecture seule avec `postgres`.
 8. Exiger verdict `PASS`, `ROLLBACK` et code 0 ; sinon arrêter.
-9. Lancer le script top-level 05 avec `postgres`.
+9. Lancer le script de niveau supérieur 05 avec `postgres`.
 10. Exiger son contrôle immédiat `NOLOGIN`.
-11. Réexécuter dans ce wrapper le gate avec `require_password=0`, qui exige aussi l'absence initiale de secret.
+11. Réexécuter dans ce script enveloppe la barrière avec `require_password=0`, qui exige aussi l'absence initiale de secret.
 12. Définir le secret interactivement avec `\password`.
-13. Réexécuter immédiatement le gate avec `require_password=1` dans le même processus top-level.
+13. Réexécuter immédiatement la barrière avec `require_password=1` dans le même processus de niveau supérieur.
 14. Exiger un second `PASS` confirmant aussi le secret SCRAM ; sinon tous les scripts actifs s'arrêtent avec un code non nul.
 15. Après ce second succès explicite seulement, activer `LOGIN`.
 16. Exécuter la validation postactivation avec le compte API.
 17. Exiger verdict `PASS`, `ROLLBACK` et code 0 ; sinon arrêter avant FastAPI.
 18. Configurer localement le secret API sans l'afficher.
-19. Exécuter les tests FastAPI et PostgreSQL opt-in autorisés.
-20. Vérifier liveness, readiness et fermeture des connexions.
+19. Exécuter les tests FastAPI et PostgreSQL autorisés avec activation explicite.
+20. Vérifier la vitalité, la disponibilité et la fermeture des connexions.
 21. Créer le rapport de validation réel.
 
 Si une instruction ou un compte change, une nouvelle approbation est requise.
@@ -1910,23 +1910,23 @@ Si une instruction ou un compte change, une nouvelle approbation est requise.
 Le principe est de reprendre depuis l'état observé, jamais depuis une hypothèse.
 
 - rôle absent : reprendre uniquement après diagnostic de l'Étape 1 ;
-- rôle présent `NOLOGIN` sans grants : auditer puis appliquer l'Étape 2 ;
-- grants partiels impossibles dans une transaction réussie/échouée : contrôler les ACL avant toute reprise ;
+- rôle présent `NOLOGIN` sans privilèges : auditer puis appliquer l'Étape 2 ;
+- privilèges partiels impossibles dans une transaction réussie/échouée : contrôler les ACL avant toute reprise ;
 - secret absent : rôle toujours `NOLOGIN`, reprendre l'opération interactive ;
 - login non activé : vérifier le secret et les attributs, puis demander validation avant reprise ;
 - anomalie après activation : arrêter les tests et demander l'autorisation d'exécuter `ALTER ROLE ecommerce_api_readonly NOLOGIN` comme confinement.
 
-La révocation des grants et la suppression du rôle ne font pas partie du provisioning approuvé à ce stade. Elles nécessiteraient un plan exact et une autorisation séparée.
+La révocation des privilèges et la suppression du rôle ne font pas partie du provisionnement approuvé à ce stade. Elles nécessiteraient un plan exact et une autorisation séparée.
 
 ## 17. Approbation en attente
 
-Le présent document prépare uniquement le provisioning. Aucune instruction mutative ou validation future des sections 7 à 9B n'a été exécutée.
+Le présent document prépare uniquement le provisionnement. Aucune instruction mutative ou validation future des sections 7 à 9B n'a été exécutée.
 
 Approbations encore requises :
 
 1. utilisation interactive du compte `postgres` pour les Étapes 1, 3 et 4 ;
 2. SQL exact des Étapes 1 et 2 ;
-3. script et code de sortie du gate préactivation ;
+3. script et code de sortie de la barrière préactivation ;
 4. séquence interactive du secret et activation `LOGIN` ;
 5. script et code de sortie de la validation postactivation ;
 6. lancement ultérieur des validations FastAPI.
@@ -1937,6 +1937,6 @@ La création du rapport `PHASE_6_2_1_POSTGRES_PROVISIONING_VALIDATION.md` reste 
 
 ### GO WITH CONDITIONS
 
-Le design respecte le moindre privilège et transforme l'absence de `CREATEROLE` de `ecommerce_user` en séparation claire des responsabilités. La base et les vues n'ont pas besoin d'être modifiées.
+La conception respecte le moindre privilège et transforme l'absence de `CREATEROLE` de `ecommerce_user` en séparation claire des responsabilités. La base et les vues n'ont pas besoin d'être modifiées.
 
 Condition d'entrée de la Partie B : autorisation explicite du compte administrateur et de l'ensemble des opérations exactes présentées.

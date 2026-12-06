@@ -1,4 +1,4 @@
-# Phase 1 — Data Exploration & Data Quality
+# Phase 1 — Exploration et qualité des données
 
 > **Statut : Phase 1 terminée.**
 > Cette phase explore les données brutes Olist et établit les règles de qualité nécessaires aux traitements ultérieurs. Elle identifie les anomalies sans modifier les fichiers sources.
@@ -8,7 +8,7 @@
 1. [Présentation et objectifs](#section-1)
 2. [Contexte technique et source des données](#section-2)
 3. [Démarche d'exploration](#section-3)
-4. [Inventaire du dataset](#section-4)
+4. [Inventaire du jeu de données](#section-4)
 5. [Structure, clés et relations](#section-5)
 6. [Valeurs manquantes](#section-6)
 7. [Doublons et multiplicité des avis](#section-7)
@@ -22,7 +22,7 @@
 
 ## 1. Présentation et objectifs
 
-L'**E-Commerce Data Intelligence Platform** s'appuie sur le dataset public **Brazilian E-Commerce Public Dataset by Olist**. L'objectif global est de construire une plateforme de Data Engineering et d'analyse capable de suivre les performances e-commerce, puis de préparer un cas d'usage de Machine Learning consacré à la prédiction des retards de livraison.
+L'**E-Commerce Data Intelligence Platform** s'appuie sur le jeu de données public **Brazilian E-Commerce Public Dataset by Olist**. L'objectif global est de construire une plateforme d'ingénierie des données et d'analyse capable de suivre les performances e-commerce, puis de préparer un cas d'usage d'apprentissage automatique (ML) consacré à la prédiction des retards de livraison.
 
 La Phase 1 précède toute transformation. Elle vise à :
 
@@ -41,11 +41,11 @@ La distinction est essentielle : **explorer n'est pas nettoyer**. Les constats d
 
 | Élément | Référence |
 |---|---|
-| Dataset | [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) |
+| Jeu de données | [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) |
 | Environnement documenté | Windows 11, Python 3.12.10, environnement virtuel `venv` |
 | Analyse tabulaire | Pandas, NumPy |
 | Visualisation | Matplotlib, Seaborn |
-| Support d'exploration | Jupyter Notebook |
+| Support d'exploration | Notebook Jupyter |
 | Données sources | CSV dans `data/raw/olist/` |
 
 Le notebook principal est [`01_olist_data_exploration.ipynb`](../notebooks/01_olist_data_exploration.ipynb). Le script [`inspect_dataset.py`](../src/inspect_dataset.py) fournit en complément une inspection reproductible des fichiers attendus, de leurs colonnes, types, valeurs manquantes et doublons complets.
@@ -58,7 +58,7 @@ Les CSV originaux sont considérés comme immuables. Ils sont exclus du versionn
 
 ```mermaid
 flowchart LR
-    A["9 fichiers CSV Olist"] --> B["Chargement Pandas"]
+    A["9 fichiers CSV Olist"] --> B["Chargement avec Pandas"]
     B --> C["Dimensions et types"]
     C --> D["Valeurs manquantes"]
     D --> E["Clés et doublons"]
@@ -71,7 +71,7 @@ Le notebook charge explicitement les neuf fichiers, puis exécute des contrôles
 
 <a id="section-4"></a>
 
-## 4. Inventaire du dataset
+## 4. Inventaire du jeu de données
 
 | Jeu de données | Fichier source | Lignes | Colonnes | Rôle |
 |---|---|---:|---:|---|
@@ -84,7 +84,7 @@ Le notebook charge explicitement les neuf fichiers, puis exécute des contrôles
 | Avis | `olist_order_reviews_dataset.csv` | 99 224 | 7 | Notes, commentaires et dates de réponse |
 | Géolocalisation | `olist_geolocation_dataset.csv` | 1 000 163 | 5 | Coordonnées par préfixe postal |
 | Traduction des catégories | `product_category_name_translation.csv` | 71 | 2 | Traductions portugais–anglais |
-| **Total** |  | **1 560 862** |  |  |
+| **Total** |  | **1 550 922** |  |  |
 
 Les volumes ne décrivent pas tous la même granularité. Il existe davantage de lignes d'articles et de paiements que de commandes, ce qui annonce des relations un-à-plusieurs qu'il faudra préserver lors des agrégations.
 
@@ -118,7 +118,7 @@ Le premier contrôle du notebook teste `review_id` seul et obtient **814 occurre
 | `payments.order_id` → `orders.order_id` | 0 |
 | `reviews.order_id` → `orders.order_id` | 0 |
 
-Ces contrôles comparent les ensembles d'identifiants. Ils confirment l'absence de références orphelines sur les six relations testées, mais ne remplacent pas les contraintes SQL du futur Data Warehouse.
+Ces contrôles comparent les ensembles d'identifiants. Ils confirment l'absence de références orphelines sur les six relations testées, mais ne remplacent pas les contraintes SQL du futur entrepôt de données.
 
 <a id="section-6"></a>
 
@@ -182,7 +182,7 @@ La relation `orders` → `reviews` doit donc être traitée comme une relation *
 
 La Phase 1 conserve ces lignes et les signale. Elle ne remplit pas les dates manquantes et ne modifie pas les statuts.
 
-### 8.3 Préparation du cas d'usage Machine Learning
+### 8.3 Préparation du cas d'usage d'apprentissage automatique
 
 La cible envisagée pour la prédiction des retards est :
 
@@ -225,11 +225,11 @@ Les sorties sont enregistrées dans le notebook. Il s'agit de contrôles explora
 
 ### 10.2 Limites
 
-- Les résultats correspondent à la version actuelle du dataset Olist.
+- Les résultats correspondent à la version actuelle du jeu de données Olist.
 - Les contrôles d'intégrité couvrent les principales relations, pas toutes les règles métier possibles.
 - Les frontières géographiques et valeurs extrêmes ne sont pas encore auditées en détail.
 - Les anomalies sont identifiées, mais aucune correction destructive n'est réalisée.
-- Le moment exact de la future prédiction et les variables autorisées restent à formaliser avant le Machine Learning.
+- Le moment exact de la future prédiction et les variables autorisées restent à formaliser avant l'apprentissage automatique.
 
 <a id="section-11"></a>
 
@@ -246,8 +246,8 @@ Les sorties sont enregistrées dans le notebook. Il s'agit de contrôles explora
 
 ## 12. Conclusion et transition
 
-La Phase 1 établit une connaissance fiable du dataset : volumes, granularités, clés, relations, valeurs manquantes et anomalies. Elle montre surtout qu'une suppression naïve de doublons ou une jointure directe entre faits pourrait dégrader l'information.
+La Phase 1 établit une connaissance fiable du jeu de données : volumes, granularités, clés, relations, valeurs manquantes et anomalies. Elle montre surtout qu'une suppression naïve de doublons ou une jointure directe entre faits pourrait dégrader l'information.
 
-Les décisions prises — conservation des sources, clé composite des avis, signalement des anomalies et prévention des fuites de données — servent de contrat d'entrée à la **Phase 2 — ETL & Data Processing**, qui implémente les transformations sans effacer la traçabilité des données.
+Les décisions prises — conservation des sources, clé composite des avis, signalement des anomalies et prévention des fuites de données — servent de contrat d'entrée à la **Phase 2 — ETL et traitement des données**, qui implémente les transformations sans effacer la traçabilité des données.
 
 **Statut final : Phase 1 terminée.**

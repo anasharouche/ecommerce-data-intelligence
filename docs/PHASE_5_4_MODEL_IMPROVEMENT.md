@@ -1,6 +1,6 @@
-# Phase 5.4 — Advanced Feature Engineering, Probability Calibration & Temporal Backtesting
+# Phase 5.4 — Ingénierie avancée des variables, calibration des probabilités et validation temporelle rétrospective
 
-> **Statut : prototype V2 conditionnel, calibration et backtests pré-test exécutés.**
+> **Statut : prototype V2 conditionnel, calibration et validations rétrospectives pré-test exécutés.**
 >
 > **Candidat expérimental recommandé : régression logistique V2 + calibration sigmoid.**
 >
@@ -11,17 +11,17 @@
 ## Table des matières
 
 1. [Objectifs et périmètre](#section-1)
-2. [Baseline V1](#section-2)
+2. [Référence V1](#section-2)
 3. [Protection du test final](#section-3)
 4. [Audit de disponibilité](#section-4)
 5. [Contrat enrichi V2 conditionnel](#section-5)
-6. [Feature engineering](#section-6)
+6. [Ingénierie des variables](#section-6)
 7. [Stratégie temporelle et calibration](#section-7)
-8. [Folds réellement exécutés](#section-8)
+8. [Découpages réellement exécutés](#section-8)
 9. [Comparaison des modèles et calibrations](#section-9)
 10. [Seuils et charge d'alertes](#section-10)
 11. [Robustesse mensuelle et géographique](#section-11)
-12. [Drift](#section-12)
+12. [Dérive](#section-12)
 13. [Candidat recommandé](#section-13)
 14. [Artefacts et reproductibilité](#section-14)
 15. [Tests et contrôles](#section-15)
@@ -32,22 +32,22 @@
 
 ## 1. Objectifs et périmètre
 
-Cette phase cherche à améliorer la baseline de Phase 5.3 sans ouvrir le test final. Elle réalise :
+Cette phase cherche à améliorer la référence de Phase 5.3 sans ouvrir le test final. Elle réalise :
 
 - un audit de disponibilité opérationnelle des variables logistiques ;
 - un contrat V2 séparé, versionné et explicitement conditionnel ;
 - un prototype une-ligne-par-commande enrichi avant mai 2018 ;
 - une comparaison V1/V2 avec les modèles de Phase 5.3 ;
-- des calibrations sigmoid et isotonic sur des périodes postérieures au train ;
-- quatre backtests mensuels à origine croissante ;
-- une analyse des seuils, alertes, sous-groupes géographiques et indicateurs de drift ;
+- des calibrations sigmoid et isotonic sur des périodes postérieures à l'entraînement ;
+- quatre validations rétrospectives mensuelles à origine croissante ;
+- une analyse des seuils, alertes, sous-groupes géographiques et indicateurs de dérive ;
 - la préparation d'un candidat pré-test, sans aucune évaluation finale.
 
-La Phase 5.4 ne modifie ni PostgreSQL, ni les datasets sources, ni les artefacts historiques 5.3. Elle ne développe aucun service, dashboard ou composant d'interface.
+La Phase 5.4 ne modifie ni PostgreSQL, ni les jeux de données sources, ni les artefacts historiques 5.3. Elle ne développe aucun service, tableau de bord ou composant d'interface.
 
 <a id="section-2"></a>
 
-## 2. Baseline V1
+## 2. Référence V1
 
 La référence historique Phase 5.3 reste :
 
@@ -55,7 +55,7 @@ La référence historique Phase 5.3 reste :
 |---|---:|
 | Contrat | `strict_v1.0.0` |
 | Modèle | Régression logistique pondérée |
-| Train mature au 01/01/2018 | 41 197 commandes |
+| Entraînement mature au 01/01/2018 | 41 197 commandes |
 | Validation janvier-avril | 27 425 commandes |
 | Average Precision | 0,153258 |
 | ROC-AUC | 0,586930 |
@@ -64,7 +64,7 @@ La référence historique Phase 5.3 reste :
 | Rappel au seuil | 0,5231 |
 | F1 au seuil | 0,2855 |
 
-Ces nombres ne sont pas injectés dans les nouvelles expériences. Les résultats 5.4 sont recalculés à partir des probabilités de chaque fold. La comparaison directe avec la valeur globale 5.3 doit rester prudente, car le protocole à trois fenêtres de la Phase 5.4 est plus strict.
+Ces nombres ne sont pas injectés dans les nouvelles expériences. Les résultats 5.4 sont recalculés à partir des probabilités de chaque découpage. La comparaison directe avec la valeur globale 5.3 doit rester prudente, car le protocole à trois fenêtres de la Phase 5.4 est plus strict.
 
 <a id="section-3"></a>
 
@@ -81,22 +81,22 @@ Les protections appliquées sont :
 - le chargeur Phase 5.4 lit uniquement `strict_v1_train.parquet` et `strict_v1_validation.parquet` ;
 - `strict_v1_test.parquet` est rejeté avant tout appel à `pandas.read_parquet` ;
 - les requêtes PostgreSQL contiennent un filtre exclusif avant le 1er mai 2018 ;
-- le cutoff n'est pas exposé comme paramètre CLI modifiable ;
-- chaque dataset et chaque fold rejette une commande créée à partir du 1er mai ;
+- la date limite n'est pas exposée comme paramètre CLI modifiable ;
+- chaque jeu de données et chaque découpage rejette une commande créée à partir du 1er mai ;
 - les artefacts enregistrent `test_accessed: false` et `test_evaluated: false` ;
-- aucun hash, volume ou profil du Parquet test n'est calculé par le pipeline 5.4.
+- aucune empreinte, aucun volume ni profil du Parquet test n'est calculé par le pipeline 5.4.
 
-Les mois d'évaluation sont janvier, février, mars et avril 2018. Leurs labels sont consultés rétrospectivement après observation ; aucune commande achetée de mai à août 2018 n'est chargée ou scorée.
+Les mois d'évaluation sont janvier, février, mars et avril 2018. Leurs étiquettes sont consultées rétrospectivement après observation ; aucune commande achetée de mai à août 2018 n'est chargée ou évaluée par le modèle.
 
 <a id="section-4"></a>
 
 ## 4. Audit de disponibilité
 
-La présence d'une valeur dans Olist ou le DW ne fournit pas la date à laquelle cette valeur était disponible dans le système opérationnel. En conséquence, aucune variable enrichie n'est déclarée définitivement disponible à la création.
+La présence d'une valeur dans Olist ou l'entrepôt de données ne fournit pas la date à laquelle cette valeur était disponible dans le système opérationnel. En conséquence, aucune variable enrichie n'est déclarée définitivement disponible à la création.
 
 ### 4.1 Variables autorisées sous les hypothèses existantes
 
-Les neuf variables de `strict_v1.0.0` restent autorisées selon les décisions validées précédemment : calendrier d'achat, État client, coordonnées client et flag GPS.
+Les neuf variables de `strict_v1.0.0` restent autorisées selon les décisions validées précédemment : calendrier d'achat, État client, coordonnées client et indicateur GPS.
 
 ### 4.2 Variables conditionnelles
 
@@ -126,7 +126,7 @@ feature_schema_version = enriched_v2.0.0
 operational_status = conditional_not_production_validated
 ```
 
-Il ajoute 19 variables aux neuf variables V1, soit 28 features :
+Il ajoute 19 variables aux neuf variables V1, soit 28 variables :
 
 - `promised_delivery_days` ;
 - `item_count`, `total_item_value`, `total_freight_value`, `freight_ratio` ;
@@ -143,8 +143,8 @@ Le contrat V1 demeure inchangé. V2 l'étend sans le remplacer et conserve la m�
 
 | Élément | Effectif |
 |---|---:|
-| Commandes PostgreSQL lues avant cutoff | 73 577 |
-| Lignes article lues avant cutoff | 83 306 |
+| Commandes PostgreSQL lues avant la date limite | 73 577 |
+| Lignes article lues avant la date limite | 83 306 |
 | Commandes supervisées éligibles V1 | 71 118 |
 | Commandes supervisées V2 | 71 118 |
 | Livraisons à temps | 65 699 |
@@ -157,13 +157,13 @@ V1 et V2 couvrent exactement les mêmes `order_id` et les mêmes cibles.
 
 - coordonnées client : 0,2728 % ;
 - distances : 0,5132 % ;
-- autres variables finales : pas de valeur nulle, grâce aux flags et ratios de couverture explicites ;
+- autres variables finales : pas de valeur nulle, grâce aux indicateurs et ratios de couverture explicites ;
 - 367 commandes ont une couverture de distance incomplète ;
 - 16 commandes ont une couverture physique produit incomplète.
 
 <a id="section-6"></a>
 
-## 6. Feature engineering
+## 6. Ingénierie des variables
 
 ### 6.1 Prévention des produits cartésiens
 
@@ -186,22 +186,22 @@ La distance client–vendeur utilise Haversine avec un rayon terrestre moyen de 
 - maximum ;
 - moyenne pondérée par le prix de l'article.
 
-Les routes sans deux coordonnées valides restent absentes. Leur couverture est exposée par un ratio et un flag, sans imputation géographique globale.
+Les routes sans deux coordonnées valides restent absentes. Leur couverture est exposée par un ratio et un indicateur, sans imputation géographique globale.
 
 ### 6.4 Catégorie et caractéristiques physiques
 
 La catégorie dominante est celle dont la somme des prix est la plus élevée. Les égalités sont départagées par nombre d'articles puis ordre lexical. Les catégories manquantes utilisent `unknown`.
 
-Le poids total est exprimé en grammes. Le volume total additionne `longueur × hauteur × largeur` en cm³. Les sommes partielles sont accompagnées d'un ratio de couverture et d'un flag d'incomplétude.
+Le poids total est exprimé en grammes. Le volume total additionne `longueur × hauteur × largeur` en cm³. Les sommes partielles sont accompagnées d'un ratio de couverture et d'un indicateur d'incomplétude.
 
 <a id="section-7"></a>
 
 ## 7. Stratégie temporelle et calibration
 
-Chaque fold contient trois fenêtres disjointes :
+Chaque découpage contient trois fenêtres disjointes :
 
-1. **Entraînement du modèle de base** : achats antérieurs au début de calibration et labels observés avant cette même date.
-2. **Calibration** : achats des deux mois précédant l'évaluation, avec labels observés avant le mois évalué.
+1. **Entraînement du modèle de base** : achats antérieurs au début de calibration et étiquettes observées avant cette même date.
+2. **Calibration** : achats des deux mois précédant l'évaluation, avec étiquettes observées avant le mois évalué.
 3. **Évaluation** : commandes du mois suivant, jamais utilisées pour entraîner le modèle, le calibrateur ou le seuil.
 
 Les calibrateurs utilisent `FrozenEstimator` : le pipeline de base est déjà ajusté et ne peut pas être réentraîné pendant la calibration.
@@ -214,13 +214,13 @@ Méthodes comparées :
 
 L'ECE est défini comme la moyenne pondérée par effectif de `|probabilité moyenne - taux observé|` dans dix bins de fréquence égale. Les autres métriques probabilistes sont Brier, log-loss, Average Precision et ROC-AUC.
 
-Le seuil spécifique à chaque fold est choisi sur la calibration antérieure en maximisant le F1. Il n'est jamais optimisé sur le mois évalué.
+Le seuil spécifique à chaque découpage est choisi sur la calibration antérieure en maximisant le F1. Il n'est jamais optimisé sur le mois évalué.
 
 <a id="section-8"></a>
 
-## 8. Folds réellement exécutés
+## 8. Découpages réellement exécutés
 
-| Évaluation | Train mature : lignes / retards | Calibration mature : lignes / retards | Évaluation : lignes / retards |
+| Évaluation | Entraînement mature : lignes / retards | Calibration mature : lignes / retards | Évaluation : lignes / retards |
 |---|---:|---:|---:|
 | Janvier 2018 | 29 322 / 944 | 10 309 / 628 | 7 069 / 403 |
 | Février 2018 | 33 992 / 1 134 | 9 629 / 357 | 6 555 / 926 |
@@ -229,20 +229,20 @@ Le seuil spécifique à chaque fold est choisi sur la calibration antérieure en
 
 Dates exactes :
 
-| Fold | Train as-of exclusif | Calibration achats | Labels calibration observés avant | Évaluation achats |
+| Découpage | Entraînement à date exclusif | Achats de calibration | Étiquettes de calibration observées avant | Achats d'évaluation |
 |---|---|---|---|---|
 | Janvier | 01/11/2017 | novembre–décembre 2017 | 01/01/2018 | janvier 2018 |
 | Février | 01/12/2017 | décembre 2017–janvier 2018 | 01/02/2018 | février 2018 |
 | Mars | 01/01/2018 | janvier–février 2018 | 01/03/2018 | mars 2018 |
 | Avril | 01/02/2018 | février–mars 2018 | 01/04/2018 | avril 2018 |
 
-Les évaluations sont réellement hors échantillon pour les features et probabilités. Elles sont rétrospectives pour la cible : certaines commandes pré-mai ont été livrées plusieurs mois après leur achat. Cette observation tardive n'introduit pas de commande du test final, mais empêche de prétendre que la métrique était disponible à l'origine simulée.
+Les évaluations sont réellement hors échantillon pour les variables et probabilités. Elles sont rétrospectives pour la cible : certaines commandes pré-mai ont été livrées plusieurs mois après leur achat. Cette observation tardive n'introduit pas de commande du test final, mais empêche de prétendre que la métrique était disponible à l'origine simulée.
 
 <a id="section-9"></a>
 
 ## 9. Comparaison des modèles et calibrations
 
-Moyennes non pondérées des quatre folds :
+Moyennes non pondérées des quatre découpages :
 
 | Contrat / modèle | Calibration | AP | ROC-AUC | Brier | Log-loss | ECE |
 |---|---|---:|---:|---:|---:|---:|
@@ -318,17 +318,17 @@ Les États avec au moins 200 commandes par mois ont été évalués. Les résult
 - en mars, BA atteint un F1 de 0,526, tandis que MG, PR et SP restent très faibles ;
 - en avril, BA atteint 97,5 % de rappel, mais MG et PR ont un rappel nul.
 
-Ces écarts reflètent à la fois la dérive temporelle, la prévalence régionale et les interactions du modèle. Ils ne prouvent aucune relation causale et interdisent un déploiement uniforme sans monitoring et règles d'équité définies.
+Ces écarts reflètent à la fois la dérive temporelle, la prévalence régionale et les interactions du modèle. Ils ne prouvent aucune relation causale et interdisent un déploiement uniforme sans surveillance et règles d'équité définies.
 
 <a id="section-12"></a>
 
-## 12. Drift
+## 12. Dérive
 
-Le PSI utilise des déciles définis sur le train pour les variables numériques et le support complet pour les catégories. Les seuils `<0,10`, `0,10–0,25` et `>=0,25` sont seulement des hypothèses configurables de monitoring, pas des normes métier validées.
+Le PSI utilise des déciles définis sur l'ensemble d'entraînement pour les variables numériques et le support complet pour les catégories. Les seuils `<0,10`, `0,10–0,25` et `>=0,25` sont seulement des hypothèses configurables de surveillance, pas des normes métier validées.
 
 ### 12.1 Score brut du candidat
 
-| Fold | PSI score |
+| Découpage | Score PSI |
 |---|---:|
 | Janvier | 0,7944 |
 | Février | 0,5704 |
@@ -337,16 +337,16 @@ Le PSI utilise des déciles définis sur le train pour les variables numériques
 
 Le score est stable en mars uniquement. Les autres mois montrent une variation forte.
 
-### 12.2 Features
+### 12.2 Variables
 
-`purchase_month` et `purchase_quarter` dominent mécaniquement le PSI, car chaque mois évalué contient des valeurs calendaires absentes ou rares dans le passé. Ce drift est structurel et attendu, mais il révèle la sensibilité du modèle aux variables de calendrier.
+`purchase_month` et `purchase_quarter` dominent mécaniquement le PSI, car chaque mois évalué contient des valeurs calendaires absentes ou rares dans le passé. Cette dérive est structurelle et attendue, mais elle révèle la sensibilité du modèle aux variables de calendrier.
 
 Hors calendrier :
 
 - `dominant_category` atteint environ `0,16–0,25` selon le mois ;
 - `promised_delivery_days` atteint environ `0,045–0,129` ;
 - `total_freight_value` atteint `0,180` en mars et `0,265` en avril ;
-- les taux de valeurs manquantes sont enregistrés par feature et par fold.
+- les taux de valeurs manquantes sont enregistrés par variable et par découpage.
 
 <a id="section-13"></a>
 
@@ -361,9 +361,9 @@ Calibration   : sigmoid / Platt scaling
 Statut        : non production-ready
 ```
 
-La sélection utilise exclusivement les quatre folds pré-test. Parmi les variantes sigmoid/isotonic, elle maximise l'AP moyenne ; dans une tolérance de `0,005`, elle préfère sigmoid si son Brier reste à moins de `0,005` du meilleur, afin d'éviter les extrêmes isotonic observés.
+La sélection utilise exclusivement les quatre découpages pré-test. Parmi les variantes sigmoid/isotonic, elle maximise l'AP moyenne ; dans une tolérance de `0,005`, elle préfère sigmoid si son Brier reste à moins de `0,005` du meilleur, afin d'éviter les extrêmes isotonic observés.
 
-### 13.1 Préparation as-of 1er mai 2018
+### 13.1 Préparation à date du 1er mai 2018
 
 Le pipeline sauvegardé est préparé sans test :
 
@@ -374,7 +374,7 @@ Le pipeline sauvegardé est préparé sans test :
 
 Le seuil expérimental calculé sur cette calibration est `0,145733`. Il produit sur la calibration : précision `0,2318`, rappel `0,3622`, F1 `0,2827`, 1 877 alertes et FPR `0,1466`.
 
-Ces métriques sont des diagnostics in-sample pour le calibrateur et le seuil final, pas une nouvelle estimation de généralisation. La performance crédible reste celle des folds antérieurs.
+Ces métriques sont des diagnostics sur l'échantillon pour le calibrateur et le seuil final, pas une nouvelle estimation de généralisation. La performance crédible reste celle des découpages antérieurs.
 
 <a id="section-14"></a>
 
@@ -390,12 +390,12 @@ Le dossier est exclu de Git. Il contient :
 
 - contrat V2 et audit de disponibilité ;
 - configuration expérimentale ;
-- audit des datasets et empreintes ;
-- définition exacte des folds ;
-- résultats complets des backtests ;
+- audit des jeux de données et empreintes ;
+- définition exacte des découpages ;
+- résultats complets des validations rétrospectives ;
 - comparaison modèles/calibrations ;
 - robustesse géographique ;
-- analyse du drift ;
+- analyse de la dérive ;
 - candidat sélectionné ;
 - pipeline complet `candidate_pipeline.joblib` ;
 - manifeste SHA-256.
@@ -420,11 +420,11 @@ La suite ML couvre :
 - Haversine et unités kilométriques ;
 - coordonnées et caractéristiques produit manquantes ;
 - rejet d'une duplication article simulant un produit cartésien ;
-- maturité des labels ;
-- disjonction train/calibration/évaluation ;
-- reproductibilité des folds, seuils, métriques et PSI ;
+- maturité des étiquettes ;
+- disjonction entraînement/calibration/évaluation ;
+- reproductibilité des découpages, seuils, métriques et PSI ;
 - rejet du Parquet test avant lecture ;
-- calibration sur une période distincte du train ;
+- calibration sur une période distincte de l'entraînement ;
 - seuil choisi avant l'évaluation ;
 - sauvegarde et rechargement d'un calibrateur fiable.
 
@@ -432,7 +432,7 @@ Contrôles réels :
 
 - V1 et V2 : 71 118 commandes identiques et cibles identiques ;
 - maximum de date d'achat : 30 avril 2018 ;
-- quatre folds, quatre configurations et trois variantes de calibration évalués ;
+- quatre découpages, quatre configurations et trois variantes de calibration évalués ;
 - toutes les empreintes et tailles du manifeste vérifiées ;
 - pipeline candidat rechargé et métriques de calibration reproduites sur 11 040 lignes ;
 - probabilités candidates comprises entre `0,0000324` et `0,617566` ;
@@ -446,10 +446,10 @@ Contrôles réels :
 2. **Calibration non stationnaire.** La relation score–cible change fortement entre les périodes.
 3. **Seuil instable.** Les seuils antérieurs varient de `0,0343` à `0,1118` et la charge de 11,7 % à 87,7 %.
 4. **Février inverse partiellement le classement.** La ROC-AUC candidate tombe à `0,3737`.
-5. **Drift géographique et temporel.** Les résultats par État et par mois sont très hétérogènes.
+5. **Dérive géographique et temporelle.** Les résultats par État et par mois sont très hétérogènes.
 6. **Dimensions non historisées.** Les coordonnées, catégories, poids et dimensions peuvent refléter un état de référentiel ultérieur.
 7. **Population conditionnelle à la livraison.** Les commandes finalement annulées ou indisponibles restent hors cible.
-8. **Évaluations rétrospectives.** Les labels des mois évalués ne sont pas tous disponibles immédiatement après le mois.
+8. **Évaluations rétrospectives.** Les étiquettes des mois évalués ne sont pas toutes disponibles immédiatement après le mois.
 9. **Pas de coût métier ni capacité d'alertes.** Aucun seuil de production ne peut être choisi.
 10. **Gain V2 modeste après calibration.** L'amélioration d'AP ne s'accompagne pas d'une amélioration uniforme de Brier, ECE et log-loss.
 11. **Aucune évaluation finale.** La généralisation de mai à août 2018 reste inconnue.
@@ -460,10 +460,10 @@ Contrôles réels :
 
 Avant toute ouverture du test final :
 
-1. confirmer avec le système cible la disponibilité de la promesse, du panier, du vendeur et du catalogue au scoring ;
+1. confirmer avec le système cible la disponibilité de la promesse, du panier, du vendeur et du catalogue lors de l'évaluation par le modèle ;
 2. décider si V2 peut devenir un contrat opérationnel ou doit rester exploratoire ;
 3. définir une capacité d'alertes ou des coûts relatifs FP/FN ;
-4. figer le candidat sigmoid et les scénarios de seuil sans nouveau tuning ;
+4. figer le candidat sigmoid et les scénarios de seuil sans nouveau réglage ;
 5. documenter une politique de recalibration et un garde-fou de dérive ;
 6. décider si la forte instabilité de février justifie l'abandon ou l'enrichissement avant le test ;
 7. n'ouvrir le test final qu'une seule fois, après validation explicite de la présente phase.

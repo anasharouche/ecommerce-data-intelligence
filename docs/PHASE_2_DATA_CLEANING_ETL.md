@@ -1,7 +1,7 @@
-# Phase 2 — ETL & Data Processing
+# Phase 2 — Nettoyage et traitement ETL des données
 
 > **Statut : Phase 2 terminée et testée.**
-> Le pipeline extrait les neuf CSV Olist, applique des transformations traçables et produit dix tables Parquet destinées au chargement PostgreSQL.
+> Le pipeline ETL (extraction, transformation et chargement) extrait les neuf CSV Olist, applique des transformations traçables et produit dix tables Parquet destinées au chargement PostgreSQL.
 
 ## Table des matières
 
@@ -34,7 +34,7 @@ Ses objectifs sont :
 - produire dix fichiers Parquet stables et lisibles ;
 - fournir des tests unitaires ciblés et un test d'intégration.
 
-La phase ne charge pas encore le Data Warehouse et ne met pas en place d'orchestrateur externe. Le pipeline est un module Python exécutable dans un ordre déterministe.
+La phase ne charge pas encore l'entrepôt de données et ne met pas en place d'orchestrateur externe. Le pipeline est un module Python exécutable dans un ordre déterministe.
 
 <a id="section-2"></a>
 
@@ -42,8 +42,8 @@ La phase ne charge pas encore le Data Warehouse et ne met pas en place d'orchest
 
 ```mermaid
 flowchart LR
-    A["CSV bruts · data/raw/olist"] --> B["Extract · extract.py"]
-    B --> C["Transform · transform.py"]
+    A["CSV bruts · data/raw/olist"] --> B["Extraction · extract.py"]
+    B --> C["Transformation · transform.py"]
     C --> D["Validation · pipeline.py et tests"]
     D --> E["10 tables Parquet · data/interim"]
     E --> F["Chargement PostgreSQL · Phase 3"]
@@ -258,7 +258,7 @@ Il a été exécuté avec succès sur les sorties présentes. Les tests de trans
 | Traduction absente | Reprendre le nom portugais et ajouter un indicateur |
 | Coordonnées atypiques | Exclure du calcul médian, conserver leur compte dans les indicateurs |
 | Écarts paiement–articles | Conserver les deux mesures et documenter l'écart |
-| Avis pour le futur ML | Ne pas les utiliser si la prédiction intervient au moment de l'achat |
+| Avis pour le futur apprentissage automatique (ML) | Ne pas les utiliser si la prédiction intervient au moment de l'achat |
 
 <a id="section-9"></a>
 
@@ -276,13 +276,13 @@ Le test d'intégration se lance avec :
 python -m tests.test_etl_integration
 ```
 
-Le pipeline lit les sources brutes et réécrit les dix fichiers Parquet correspondants. Il journalise les étapes, mais ne dispose pas encore d'un orchestrateur, d'un catalogue de runs ni d'une stratégie de reprise partielle.
+Le pipeline lit les sources brutes et réécrit les dix fichiers Parquet correspondants. Il journalise les étapes, mais ne dispose pas encore d'un orchestrateur, d'un catalogue d'exécutions ni d'une stratégie de reprise partielle.
 
 <a id="section-10"></a>
 
 ## 10. Limites
 
-- Les règles et volumes sont validés sur le dataset Olist actuel.
+- Les règles et volumes sont validés sur le jeu de données Olist actuel.
 - Certaines anomalies sont signalées plutôt que corrigées faute de règle métier démontrée.
 - Le rectangle géographique est un filtre de qualité approximatif.
 - La normalisation des villes ne résout pas toutes les variantes sémantiques.
@@ -312,6 +312,6 @@ Le pipeline lit les sources brutes et réécrit les dix fichiers Parquet corresp
 
 La Phase 2 fournit un pipeline ETL reproductible qui transforme neuf CSV en dix tables Parquet contrôlées, sans effacer les anomalies utiles. Les clés, volumes, montants, avis et enrichissements géographiques sont validés avant toute insertion en base.
 
-Ces sorties constituent l'entrée de la **Phase 3 — PostgreSQL Data Warehouse**, qui matérialise les contraintes relationnelles, les dimensions, les faits et les contrôles SQL.
+Ces sorties constituent l'entrée de la **Phase 3 — Entrepôt de données PostgreSQL**, qui matérialise les contraintes relationnelles, les dimensions, les faits et les contrôles SQL.
 
 **Statut final : Phase 2 terminée et testée.**

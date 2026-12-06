@@ -1,11 +1,11 @@
-# Phase 6.2 — FastAPI Backend Foundation
+# Phase 6.2 — Fondation du backend FastAPI
 
 > **Statut : fondation implémentée et validée statiquement.**
 > La connexion à une instance PostgreSQL réelle reste à valider avec un compte API dédié en lecture seule.
 
 ## 1. Objectif de la Phase 6.2
 
-La Phase 6.2 crée uniquement la fondation technique du futur backend : application FastAPI, configuration typée, cycle de vie PostgreSQL, health checks, erreurs, CORS, logging et tests. Elle n'expose aucun KPI Analytics, aucune ressource ML et aucun scoring.
+La Phase 6.2 crée uniquement la fondation technique du futur backend : application FastAPI, configuration typée, cycle de vie PostgreSQL, contrôles de santé, erreurs, CORS, journalisation et tests. Elle n'expose aucun KPI Analytics, aucune ressource ML et aucun calcul de score.
 
 Cette implémentation suit l'architecture approuvée dans [`PHASE_6_1_BACKEND_ARCHITECTURE.md`](PHASE_6_1_BACKEND_ARCHITECTURE.md) : routes minces, infrastructure centralisée et accès PostgreSQL synchrone via SQLAlchemy Core et Psycopg 3.
 
@@ -25,11 +25,11 @@ Principes appliqués :
 
 - application factory `create_app()` ;
 - import de `src.api.main` sans connexion réseau ;
-- un engine par instance d'application, créé au lifespan ;
-- pool borné et fermé au shutdown ;
+- un moteur par instance d'application, créé pendant le cycle de vie ;
+- pool borné et fermé à l'arrêt ;
 - configuration injectée dans les tests ;
-- repositories et services différés jusqu'à une fonctionnalité réelle en Phase 6.3 ;
-- aucune dépendance à l'ETL, aux datasets, aux modèles ou au holdout ML.
+- dépôts de données et services différés jusqu'à une fonctionnalité réelle en Phase 6.3 ;
+- aucune dépendance à l'ETL, aux jeux de données, aux modèles ou au holdout ML.
 
 ## 3. Arborescence
 
@@ -69,7 +69,7 @@ requirements-api.txt
 .env.example
 ```
 
-Aucun dossier `services/` ou `repositories/` vide n'a été créé. Ces couches seront ajoutées avec les endpoints Analytics de la Phase 6.3.
+Aucun dossier `services/` ou `repositories/` vide n'a été créé. Ces couches seront ajoutées avec les points de terminaison Analytics de la Phase 6.3.
 
 ## 4. Dépendances ajoutées
 
@@ -77,12 +77,12 @@ Les dépendances du backend sont isolées dans [`requirements-api.txt`](../requi
 
 | Paquet | Version | Rôle |
 |---|---:|---|
-| FastAPI | 0.165.0 | framework ASGI et OpenAPI |
+| FastAPI | 0.165.0 | cadriciel ASGI et OpenAPI |
 | Uvicorn | 0.54.0 | serveur ASGI local |
 | Pydantic | 2.14.4 | schémas et validation |
 | pydantic-settings | 2.16.3 | variables d'environnement typées |
-| SQLAlchemy | 2.0.58 | engine, pool et SQL Core |
-| Psycopg | 3.3.9 | driver PostgreSQL synchrone |
+| SQLAlchemy | 2.0.58 | moteur, pool et SQL Core |
+| Psycopg | 3.3.9 | pilote PostgreSQL synchrone |
 | pytest | 9.2.0 | tests automatisés |
 | httpx | 0.28.1 | client ASGI des tests |
 
@@ -110,12 +110,12 @@ Comportements :
 
 | Situation | Comportement |
 |---|---|
-| Développement/test sans DB | l'application démarre ; readiness retourne 503 |
-| DSN valide | l'engine paresseux est créé au lifespan |
-| DB indisponible/timeout | readiness retourne 503 sans détail sensible |
-| Production sans `DATABASE_URL` | validation des settings en échec |
-| Production avec CORS localhost | validation des settings en échec |
-| Configuration ETL `DB_*` partielle | validation des settings en échec |
+| Développement/test sans base de données | l'application démarre ; la disponibilité retourne 503 |
+| DSN valide | le moteur paresseux est créé pendant le cycle de vie |
+| Base indisponible/délai dépassé | la disponibilité retourne 503 sans détail sensible |
+| Production sans `DATABASE_URL` | validation des paramètres en échec |
+| Production avec CORS localhost | validation des paramètres en échec |
+| Configuration ETL `DB_*` partielle | validation des paramètres en échec |
 
 Les variables ETL historiques `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` restent compatibles en développement. En production, `DATABASE_URL` est explicitement obligatoire afin de ne pas réutiliser par défaut le compte ETL.
 
@@ -127,14 +127,14 @@ Les variables ETL historiques `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PA
 | `APP_ENV` | `development` | environnement |
 | `APP_VERSION` | `0.1.0` | version de l'application |
 | `API_V1_PREFIX` | `/api/v1` | version d'API |
-| `DATABASE_URL` | vide | DSN SQLAlchemy PostgreSQL du compte read-only |
+| `DATABASE_URL` | vide | DSN SQLAlchemy PostgreSQL du compte en lecture seule |
 | `DB_POOL_SIZE` | `5` | connexions permanentes maximales |
 | `DB_MAX_OVERFLOW` | `5` | débordement temporaire maximal |
 | `DB_POOL_TIMEOUT` | `10` s | attente maximale d'une connexion du pool |
 | `DB_POOL_RECYCLE` | `1800` s | recyclage des connexions |
 | `DB_CONNECT_TIMEOUT` | `5` s | établissement de connexion |
 | `DB_STATEMENT_TIMEOUT` | `5000` ms | durée maximale d'une requête |
-| `CORS_ALLOWED_ORIGINS` | deux origines React locales | allowlist CORS CSV ou JSON |
+| `CORS_ALLOWED_ORIGINS` | deux origines React locales | liste d'autorisation CORS CSV ou JSON |
 | `LOG_LEVEL` | `INFO` | niveau applicatif |
 | `RUN_POSTGRES_INTEGRATION_TESTS` | `false` | activation explicite de l'intégration DB |
 
@@ -144,7 +144,7 @@ Un exemple sans secret est fourni dans [`.env.example`](../.env.example). Le vra
 
 - aucun mot de passe codé en dur ;
 - DSN et mot de passe stockés en `SecretStr` ;
-- aucun DSN écrit dans les logs ;
+- aucun DSN écrit dans les journaux ;
 - paramètres SQL masqués par `hide_parameters=True` ;
 - aucune migration ou écriture SQL ;
 - moteur PostgreSQL configuré en lecture seule par défaut ;
@@ -155,7 +155,7 @@ Un exemple sans secret est fourni dans [`.env.example`](../.env.example). Le vra
 
 La protection applicative ne remplace pas les permissions PostgreSQL. Le compte API doit être distinct du propriétaire de schéma et du compte de chargement ETL.
 
-## 8. PostgreSQL read-only
+## 8. PostgreSQL en lecture seule
 
 Le rôle API doit disposer uniquement de :
 
@@ -163,11 +163,11 @@ Le rôle API doit disposer uniquement de :
 - `USAGE` sur le schéma `analytics` ;
 - `SELECT` sur les vues analytiques approuvées ;
 - aucune permission de création ou d'écriture ;
-- aucun accès nécessaire à `staging` pendant le runtime API.
+- aucun accès nécessaire à `staging` pendant l'exécution de l'API.
 
 La création du rôle et les commandes `GRANT`/`REVOKE` ne sont pas automatisées. Elles exigent une opération PostgreSQL séparée et validée.
 
-En Phase 6.2, la seule requête runtime est :
+En Phase 6.2, la seule requête d'exécution est :
 
 ```sql
 SELECT 1;
@@ -175,9 +175,9 @@ SELECT 1;
 
 Le test d'intégration n'interroge aucune table métier.
 
-## 9. Pool et timeouts
+## 9. Pool et délais d'expiration
 
-[`DatabaseManager`](../src/api/core/database.py) possède exactement un engine par application.
+[`DatabaseManager`](../src/api/core/database.py) possède exactement un moteur par application.
 
 | Mécanisme | Paramètre | Effet |
 |---|---|---|
@@ -195,18 +195,18 @@ Psycopg reçoit également :
 default_transaction_read_only=on
 ```
 
-Ces trois timeouts couvrent des étapes différentes et ne sont pas interchangeables.
+Ces trois délais couvrent des étapes différentes et ne sont pas interchangeables.
 
 ## 10. Cycle de vie FastAPI
 
-Le lifespan moderne de FastAPI est utilisé :
+Le cycle de vie moderne de FastAPI est utilisé :
 
 1. création du `DatabaseManager` ;
-2. création de l'engine SQLAlchemy si un DSN existe ;
+2. création du moteur SQLAlchemy si un DSN existe ;
 3. service des requêtes ;
-4. `engine.dispose()` au shutdown.
+4. `engine.dispose()` à l'arrêt.
 
-`create_engine()` est paresseux : aucune connexion réseau n'est ouverte lors de l'import ou de la construction de l'application. La première connexion n'a lieu que lors de readiness ou d'un futur repository.
+`create_engine()` est paresseux : aucune connexion réseau n'est ouverte lors de l'import ou de la construction de l'application. La première connexion n'a lieu que lors du contrôle de disponibilité ou de l'utilisation d'un futur dépôt de données.
 
 L'import suivant est donc sûr sans PostgreSQL :
 
@@ -214,9 +214,9 @@ L'import suivant est donc sûr sans PostgreSQL :
 python -c "from src.api.main import app; print(app.title)"
 ```
 
-## 11. Health checks
+## 11. Contrôles de santé
 
-### Liveness
+### Activité
 
 ```http
 GET /api/v1/health/live
@@ -232,9 +232,9 @@ Réponse HTTP 200 :
 }
 ```
 
-Ce endpoint n'appelle jamais PostgreSQL, l'ETL ou le ML.
+Ce point de terminaison n'appelle jamais PostgreSQL, l'ETL ou le ML.
 
-### Readiness
+### Disponibilité
 
 ```http
 GET /api/v1/health/ready
@@ -249,7 +249,7 @@ Réponse HTTP 200 lorsque `SELECT 1` réussit :
 }
 ```
 
-Réponse HTTP 503 si la configuration manque, la base est indisponible ou un timeout survient :
+Réponse HTTP 503 si la configuration manque, la base est indisponible ou un dépassement de délai survient :
 
 ```json
 {
@@ -258,7 +258,7 @@ Réponse HTTP 503 si la configuration manque, la base est indisponible ou un tim
 }
 ```
 
-Une erreur readiness ne modifie pas liveness.
+Une erreur de disponibilité ne modifie pas l'activité.
 
 ## 12. Contrats JSON
 
@@ -274,7 +274,7 @@ L'application expose :
 
 ## 13. Gestion des erreurs
 
-Les handlers centralisés couvrent :
+Les gestionnaires centralisés couvrent :
 
 - `APIError` attendu ;
 - `HTTPException` ;
@@ -308,7 +308,7 @@ http://127.0.0.1:5173
 
 Configuration :
 
-- aucune wildcard ;
+- aucun caractère générique ;
 - `allow_credentials=False` ;
 - méthodes `GET` et `OPTIONS` uniquement ;
 - en-têtes bornés ;
@@ -316,39 +316,39 @@ Configuration :
 
 CORS ne constitue ni une authentification, ni une autorisation. Une politique d'accès devra être décidée avant toute exposition publique.
 
-## 15. Logging
+## 15. Journalisation
 
-Le logger `ecommerce_api` produit des objets JSON UTF-8 contenant :
+Le journaliseur `ecommerce_api` produit des objets JSON UTF-8 contenant :
 
 - timestamp UTC ;
 - niveau ;
-- nom du logger ;
+- nom du journaliseur ;
 - message ;
 - événement ;
 - identifiant de requête et type d'exception lorsque pertinents.
 
-Événements couverts : démarrage/arrêt de l'application, création/fermeture de l'engine, configuration DB absente, échec readiness et erreur interne.
+Événements couverts : démarrage/arrêt de l'application, création/fermeture du moteur, configuration de base absente, échec de disponibilité et erreur interne.
 
-Les logs applicatifs n'incluent pas de mot de passe, token, DSN complet, paramètres SQL ou données métier.
+Les journaux applicatifs n'incluent pas de mot de passe, jeton, DSN complet, paramètres SQL ou données métier.
 
 ## 16. Tests
 
 La suite `tests/api/` couvre :
 
 - import sans effet réseau ;
-- metadata, OpenAPI et liste exacte des routes ;
+- métadonnées, OpenAPI et liste exacte des routes ;
 - cycle de vie et fermeture du pool ;
-- environnements et validation des settings ;
+- environnements et validation des paramètres ;
 - rejet des paramètres invalides ;
 - masquage des secrets ;
-- engine unique, pool borné et options read-only ;
+- moteur unique, pool borné et options de lecture seule ;
 - `SELECT 1` comme seule requête de santé ;
-- liveness sans appel DB ;
-- readiness disponible, indisponible, timeout et non configurée ;
+- activité sans appel à la base ;
+- disponibilité réussie, indisponible, délai dépassé et non configurée ;
 - contrats 404, 422 et 500 ;
 - absence de secrets dans les réponses ;
 - CORS autorisé et refus implicite d'une origine inconnue ;
-- intégration PostgreSQL opt-in.
+- intégration PostgreSQL à activation explicite.
 
 Les tests utilisent `httpx.AsyncClient` avec `ASGITransport`, sans serveur externe ni base réelle.
 
@@ -372,19 +372,19 @@ No broken requirements found.
 - Réussis : **34**
 - Échoués : **0**
 - Ignorés : **1**
-- Warnings : **0**
+- Avertissements : **0**
 
 Le test ignoré est l'intégration PostgreSQL, désactivée par défaut.
 
-Un smoke test Uvicorn réel a également validé :
+Un test de bon fonctionnement Uvicorn réel a également validé :
 
 - démarrage sur `127.0.0.1:8765` ;
-- liveness HTTP 200 ;
+- activité HTTP 200 ;
 - `/docs` HTTP 200 ;
 - OpenAPI avec exactement deux routes ;
-- fermeture propre et disposition de l'engine.
+- fermeture propre et libération du moteur.
 
-Le smoke test n'a pas appelé readiness et n'a ouvert aucune connexion PostgreSQL.
+Le test de bon fonctionnement n'a pas appelé la disponibilité et n'a ouvert aucune connexion PostgreSQL.
 
 ## 18. Instructions de lancement Windows
 
@@ -399,22 +399,22 @@ python -m uvicorn src.api.main:app --host 127.0.0.1 --port 8000 --reload
 
 URLs locales :
 
-- liveness : `http://127.0.0.1:8000/api/v1/health/live`
-- readiness : `http://127.0.0.1:8000/api/v1/health/ready`
+- activité : `http://127.0.0.1:8000/api/v1/health/live`
+- disponibilité : `http://127.0.0.1:8000/api/v1/health/ready`
 - Swagger UI : `http://127.0.0.1:8000/docs`
 - OpenAPI : `http://127.0.0.1:8000/openapi.json`
 
-Sans `DATABASE_URL`, readiness retourne volontairement 503. Pour utiliser PostgreSQL, configurer localement un DSN de compte read-only dans `.env` :
+Sans `DATABASE_URL`, la disponibilité retourne volontairement 503. Pour utiliser PostgreSQL, configurer localement un DSN de compte en lecture seule dans `.env` :
 
 ```text
 DATABASE_URL=postgresql+psycopg://ecommerce_api_readonly:<PASSWORD>@localhost:5432/ecommerce_dw
 ```
 
-Le placeholder doit être remplacé localement et ne doit jamais être commité.
+L'espace réservé doit être remplacé localement et ne doit jamais être validé dans Git.
 
-### Test PostgreSQL opt-in
+### Test PostgreSQL à activation explicite
 
-Uniquement après confirmation que le compte est read-only :
+Uniquement après confirmation que le compte est en lecture seule :
 
 ```powershell
 $env:RUN_POSTGRES_INTEGRATION_TESTS = "true"
@@ -428,15 +428,15 @@ Ce test exécute seulement `SELECT 1`.
 
 ## 19. Limitations et décisions ouvertes
 
-- aucun endpoint Analytics ;
-- aucun endpoint ML ou scoring ;
+- aucun point de terminaison Analytics ;
+- aucun point de terminaison ML ou calcul de score ;
 - aucune authentification, car le service reste local ;
 - aucune connexion PostgreSQL réelle validée pendant cette mission ;
 - rôle `ecommerce_api_readonly` non créé automatiquement ;
-- aucune mesure de charge ou dimensionnement production ;
-- pas de repository/service avant Phase 6.3 ;
-- documentation OpenAPI accessible en local ; politique production à revoir ;
-- les settings `DB_*` historiques restent une compatibilité de développement, pas la configuration production recommandée.
+- aucune mesure de charge ou dimensionnement de production ;
+- pas de dépôt de données/service avant la Phase 6.3 ;
+- documentation OpenAPI accessible en local ; politique de production à revoir ;
+- les paramètres `DB_*` historiques restent une compatibilité de développement, pas la configuration de production recommandée.
 
 ## 20. Préparation de la Phase 6.3
 
@@ -448,8 +448,8 @@ routers → services → repositories → DatabaseResource
 
 Avant Phase 6.3 :
 
-1. créer et vérifier le rôle PostgreSQL read-only ;
-2. exécuter le test d'intégration opt-in ;
+1. créer et vérifier le rôle PostgreSQL en lecture seule ;
+2. exécuter le test d'intégration à activation explicite ;
 3. approuver les contrats JSON Analytics ;
 4. confirmer les vues autorisées et budgets de latence ;
 5. conserver les règles de granularité de Phase 6.1.
@@ -468,13 +468,13 @@ Fichiers de périmètre Phase 6.2 :
 - `.env.example` ;
 - `requirements-api.txt`.
 
-Aucun fichier SQL, ETL, ML, dataset, modèle, Power BI, README ou rapport historique n'a été modifié.
+Aucun fichier SQL, ETL, ML, jeu de données, modèle, Power BI, README ou rapport historique n'a été modifié.
 
 ## 22. Décision
 
 ### GO WITH CONDITIONS
 
-La fondation répond aux critères statiques et aux tests sans base : démarrage local, import sûr, liveness, readiness simulée, pool borné, fermeture, erreurs, CORS et OpenAPI.
+La fondation répond aux critères statiques et aux tests sans base : démarrage local, import sûr, activité, disponibilité simulée, pool borné, fermeture, erreurs, CORS et OpenAPI.
 
 La condition restante est opérationnelle : provisionner un compte PostgreSQL dédié en lecture seule et exécuter volontairement le test d'intégration `SELECT 1`. Tant que ce test n'est pas réalisé, le rapport ne revendique pas une connexion réelle réussie.
 

@@ -1,4 +1,4 @@
-# Phase 5.2 — ML Dataset Construction & Temporal Validation
+# Phase 5.2 — Construction du jeu de données ML et validation temporelle
 
 > **Statut : pipeline strict V1 implémenté, exécuté et validé — aucun modèle entraîné.**
 >
@@ -10,12 +10,12 @@
 2. [Architecture du pipeline](#section-2)
 3. [Sources PostgreSQL](#section-3)
 4. [Population et construction de la cible](#section-4)
-5. [Dataset strict V1](#section-5)
+5. [Jeu de données strict V1](#section-5)
 6. [Variables exclues et inventaire enrichi](#section-6)
 7. [Granularité, jointures et validations](#section-7)
 8. [Découpage temporel](#section-8)
 9. [Politique de maturité des labels](#section-9)
-10. [Contrat des features](#section-10)
+10. [Contrat des variables](#section-10)
 11. [Exports et commandes](#section-11)
 12. [Tests et résultats exécutés](#section-12)
 13. [Limites et décisions restantes](#section-13)
@@ -25,7 +25,7 @@
 
 ## 1. Présentation et objectifs
 
-La Phase 5.1 a établi la définition de la cible, les risques de fuite et les incertitudes de disponibilité des données. La Phase 5.2 transforme cet audit en un pipeline reproductible de construction de dataset, sans entraîner de modèle.
+La Phase 5.1 a établi la définition de la cible, les risques de fuite et les incertitudes de disponibilité des données. La Phase 5.2 transforme cet audit en un pipeline reproductible de construction de jeu de données, sans entraîner de modèle.
 
 Les objectifs implémentés sont :
 
@@ -34,14 +34,14 @@ Les objectifs implémentés sont :
 - vérifier cette cible contre `dw.fact_orders.is_delayed` ;
 - exclure explicitement les commandes sans cible observable ;
 - produire une ligne unique par `order_id` ;
-- construire uniquement les features strictes disponibles à la création ;
-- séparer métadonnées, features contractuelles et cible ;
+- construire uniquement les variables strictes disponibles à la création ;
+- séparer métadonnées, variables contractuelles et cible ;
 - créer des partitions chronologiques sans chevauchement ;
 - filtrer les labels observables à une date de référence ;
 - exporter des Parquet et des rapports JSON sans écrasement silencieux ;
 - couvrir la logique par des tests synthétiques indépendants de PostgreSQL.
 
-Le pipeline ne contient ni imputation statistique, ni encodage appris, ni normalisation, ni rééchantillonnage, ni modèle. Ces opérations devront être ajustées exclusivement sur le train pendant la Phase 5.3.
+Le pipeline ne contient ni imputation statistique, ni encodage appris, ni normalisation, ni rééchantillonnage, ni modèle. Ces opérations devront être ajustées exclusivement sur l'ensemble d'entraînement pendant la Phase 5.3.
 
 <a id="section-2"></a>
 
@@ -50,21 +50,21 @@ Le pipeline ne contient ni imputation statistique, ni encodage appris, ni normal
 ```mermaid
 flowchart LR
     A["PostgreSQL<br/>READ ONLY"] --> B["Extraction<br/>dataset.py"]
-    B --> C["Éligibilité et cible<br/>calendar-day rule"]
-    C --> D["Features strictes<br/>features.py"]
+    B --> C["Éligibilité et cible<br/>règle calendaire"]
+    C --> D["Variables strictes<br/>features.py"]
     D --> E["Validations<br/>validation.py"]
-    E --> F["Splits temporels<br/>splits.py"]
+    E --> F["Partitions temporelles<br/>splits.py"]
     F --> G["Exports atomiques<br/>Parquet + JSON"]
     C --> H["Rapport d'exclusions"]
-    F --> I["Snapshot de labels<br/>disponibles as-of"]
+    F --> I["Instantané de labels<br/>disponibles à date"]
 ```
 
 ### 2.1 Organisation du code
 
 | Fichier | Responsabilité |
 |---|---|
-| [`src/ml/contract.py`](../src/ml/contract.py) | Contrat versionné des neuf features, métadonnées et cible |
-| [`src/ml/dataset.py`](../src/ml/dataset.py) | Connexion read-only, extraction, exclusions et cible |
+| [`src/ml/contract.py`](../src/ml/contract.py) | Contrat versionné des neuf variables, métadonnées et cible |
+| [`src/ml/dataset.py`](../src/ml/dataset.py) | Connexion en lecture seule, extraction, exclusions et cible |
 | [`src/ml/features.py`](../src/ml/features.py) | Transformations déterministes de la V1 stricte |
 | [`src/ml/validation.py`](../src/ml/validation.py) | Grain, schéma, cible, GPS et prévention des fuites |
 | [`src/ml/splits.py`](../src/ml/splits.py) | Partitions chronologiques et filtre `as_of_date` |
@@ -93,7 +93,7 @@ La V1 stricte n'utilise que les trois objets nécessaires :
 | Source | Colonnes extraites | Rôle |
 |---|---|---|
 | `dw.fact_orders` | Identifiant, statut, achat, livraison réelle, livraison estimée, cible DW | Grain, éligibilité, cible et contrôle de cohérence |
-| `dw.dim_customer` | État, latitude, longitude, flag GPS | Features géographiques connues via l'adresse de livraison |
+| `dw.dim_customer` | État, latitude, longitude, indicateur GPS | Variables géographiques connues via l'adresse de livraison |
 | `staging.orders_clean` | `flag_delivery_before_purchase` | Exclusion des anomalies temporelles invalidantes |
 
 La requête effectue deux jointures plusieurs-vers-un sur des clés uniques : `customer_key` vers la dimension client et `order_id` vers le staging commandes. Elle ne joint aucun fait multi-ligne.
@@ -109,7 +109,7 @@ Les objets suivants ont été inspectés mais ne participent pas à la V1 strict
 - avis clients ;
 - vues `analytics`.
 
-Leur présence dans l'historique ne prouve pas qu'ils sont disponibles exactement à la création de la commande. Cette exclusion évite qu'un dataset techniquement riche soit présenté à tort comme reproductible en inférence.
+Leur présence dans l'historique ne prouve pas qu'ils sont disponibles exactement à la création de la commande. Cette exclusion évite qu'un jeu de données techniquement riche soit présenté à tort comme reproductible en inférence.
 
 <a id="section-4"></a>
 
@@ -176,7 +176,7 @@ Répartition des exclusions par statut :
 
 <a id="section-5"></a>
 
-## 5. Dataset strict V1
+## 5. Jeu de données strict V1
 
 ### 5.1 Grain et structure
 
@@ -190,15 +190,15 @@ Les colonnes sont organisées en trois groupes :
 
 | Groupe | Colonnes | Utilisation |
 |---|---|---|
-| Métadonnées | `order_id`, `purchase_timestamp`, `label_observed_at` | Traçabilité, split et disponibilité du label |
-| Features | Neuf colonnes définies par le contrat | Seules colonnes autorisées dans `X` |
+| Métadonnées | `order_id`, `purchase_timestamp`, `label_observed_at` | Traçabilité, partitionnement et disponibilité du label |
+| Variables | Neuf colonnes définies par le contrat | Seules colonnes autorisées dans `X` |
 | Cible | `is_delayed` | Uniquement `y` |
 
-La fonction `model_matrix()` retourne seulement les neuf features. Les identifiants, timestamps bruts et la cible ne peuvent donc pas entrer implicitement dans la matrice modèle.
+La fonction `model_matrix()` retourne seulement les neuf variables. Les identifiants, horodatages bruts et la cible ne peuvent donc pas entrer implicitement dans la matrice modèle.
 
-### 5.2 Features strictes
+### 5.2 Variables strictes
 
-| Feature | Type | Transformation |
+| Variable | Type | Transformation |
 |---|---|---|
 | `purchase_hour` | `int8` | Heure de 0 à 23 |
 | `purchase_day_of_week` | `int8` | Lundi = 0, dimanche = 6 |
@@ -208,13 +208,13 @@ La fonction `model_matrix()` retourne seulement les neuf features. Les identifia
 | `customer_state` | `string` | Code État nettoyé et mis en majuscules |
 | `customer_latitude` | `Float64` nullable | Centroïde du préfixe postal si GPS valide |
 | `customer_longitude` | `Float64` nullable | Centroïde du préfixe postal si GPS valide |
-| `customer_has_gps` | `bool` | Vrai si flag et deux coordonnées valides |
+| `customer_has_gps` | `bool` | Vrai si l'indicateur et les deux coordonnées sont valides |
 
 Les coordonnées sont justifiées comme un lookup déterministe à partir du préfixe postal de l'adresse client disponible à la commande. Leur référentiel n'est cependant pas historisé ; cette limite devra être corrigée pour un système de production durable.
 
 ### 5.3 Valeurs manquantes
 
-| Feature | Taux manquant exécuté |
+| Variable | Taux manquant exécuté |
 |---|---:|
 | `customer_latitude` | 0,274697 % |
 | `customer_longitude` | 0,274697 % |
@@ -228,7 +228,7 @@ Les 265 commandes sans GPS restent dans le dataset avec `customer_has_gps = Fals
 
 ### 6.1 Colonnes interdites
 
-Le validateur protège la liste de features contre les colonnes suivantes :
+Le validateur protège la liste de variables contre les colonnes suivantes :
 
 - `order_id`, timestamps bruts et `label_observed_at` ;
 - statut final ;
@@ -239,19 +239,19 @@ Le validateur protège la liste de features contre les colonnes suivantes :
 
 La date estimée n'est pas intégrée à la V1, conformément à la décision de Phase 5.1 : son moment exact de fixation n'est pas démontré par les données historiques.
 
-### 6.2 Features enrichies préparées, non implémentées
+### 6.2 Variables enrichies préparées, non implémentées
 
-| Domaine | Features envisagées | Condition préalable |
+| Domaine | Variables envisagées | Condition préalable |
 |---|---|---|
-| Promesse | Délai promis, mois estimé | Confirmer que la date est fixée avant scoring |
-| Panier | Articles, produits distincts, prix, fret, ratio de fret | Confirmer le contenu du payload de création |
-| Vendeurs | Nombre, États, multivendeur, inter-État | Confirmer les vendeurs au moment du scoring |
+| Promesse | Délai promis, mois estimé | Confirmer que la date est fixée avant le calcul du score |
+| Panier | Articles, produits distincts, prix, fret, ratio de fret | Confirmer le contenu de la charge utile de création |
+| Vendeurs | Nombre, États, multivendeur, inter-État | Confirmer les vendeurs au moment du calcul du score |
 | Distance | Minimum, moyenne et maximum client–vendeur | Même condition et référentiel GPS versionné |
-| Produits | Catégories, poids, volume, flags qualité | Catalogue disponible et versionné au scoring |
+| Produits | Catégories, poids, volume, indicateurs de qualité | Catalogue disponible et versionné lors du calcul du score |
 | Paiements | Type, versements, méthodes | Confirmer la disponibilité avant approbation |
-| Historiques | Activité client ou vendeur passée | Calcul as-of sur événements et labels déjà matures |
+| Historiques | Activité client ou vendeur passée | Calcul à date sur événements et labels déjà matures |
 
-Aucun dataset enrichi n'est exporté dans cette phase. Cet inventaire ne constitue pas un contrat de production.
+Aucun jeu de données enrichi n'est exporté dans cette phase. Cet inventaire ne constitue pas un contrat de production.
 
 <a id="section-7"></a>
 
@@ -265,10 +265,10 @@ Le pipeline vérifie :
 - cible non nulle et appartenant à `{0, 1}` ;
 - correspondance de la cible avec le Data Warehouse ;
 - schéma et ordre exacts des colonnes ;
-- absence de colonnes interdites dans les features ;
+- absence de colonnes interdites dans les variables ;
 - cohérence entre coordonnées et `customer_has_gps` ;
-- couverture complète et absence de chevauchement des splits ;
-- ordre chronologique train → validation → test ;
+- couverture complète et absence de chevauchement des partitions ;
+- ordre chronologique entraînement → validation → test ;
 - absence de ligne postérieure à la frontière finale configurée.
 
 ### 7.2 Prévention des produits cartésiens
@@ -306,9 +306,9 @@ Test       : 2018-05-01 <= purchase_timestamp < 2018-09-01
 
 Les trois ensembles couvrent exactement les 96 470 commandes, sans `order_id` commun. Le test final n'est utilisé par aucune transformation apprise dans cette phase.
 
-### 8.3 Nature descriptive des splits complets
+### 8.3 Nature descriptive des partitions complètes
 
-Ces partitions décrivent toutes les commandes dont le label est désormais connu. Elles ne signifient pas que chaque label était disponible à la date d'achat ou à la frontière du split. Cette distinction est gérée séparément par le mécanisme `as_of_date`.
+Ces partitions décrivent toutes les commandes dont le label est désormais connu. Elles ne signifient pas que chaque label était disponible à la date d'achat ou à la frontière de la partition. Cette distinction est gérée séparément par le mécanisme `as_of_date`.
 
 <a id="section-9"></a>
 
@@ -340,7 +340,7 @@ as_of_date = 2018-01-01 00:00:00
 
 produit **41 197 commandes** dont le label était déjà observable. Le train descriptif contient 43 693 commandes ; 2 496 commandes achetées avant la frontière n'avaient donc pas encore un label disponible à cet instant.
 
-Ce snapshot `as_of` est distinct du train descriptif. Il constitue la population admissible pour simuler un entraînement effectué à cette date, sous réserve que les features historiques respectent la même borne temporelle.
+Cet instantané `as_of` à date est distinct de l'ensemble d'entraînement descriptif. Il constitue la population admissible pour simuler un entraînement effectué à cette date, sous réserve que les variables historiques respectent la même borne temporelle.
 
 ### 9.3 Limite de censure
 
@@ -353,7 +353,7 @@ Filtrer sur les labels déjà observés favorise mécaniquement les commandes li
 
 <a id="section-10"></a>
 
-## 10. Contrat des features
+## 10. Contrat des variables
 
 ### 10.1 Version
 
@@ -363,7 +363,7 @@ Le contrat courant est :
 feature_schema_version = strict_v1.0.0
 ```
 
-Il expose pour chaque feature :
+Il expose pour chaque variable :
 
 - nom ;
 - type attendu ;
@@ -383,7 +383,7 @@ Le futur service devra :
 - appliquer la même convention lundi = 0 ;
 - normaliser `customer_state` de manière identique ;
 - utiliser le même lookup GPS ou un référentiel explicitement versionné ;
-- conserver les coordonnées manquantes avec le flag GPS ;
+- conserver les coordonnées manquantes avec l'indicateur GPS ;
 - refuser un schéma inconnu plutôt que réordonner silencieusement les champs.
 
 <a id="section-11"></a>
@@ -409,15 +409,15 @@ Ce répertoire est couvert par la règle `.gitignore` existante `data/processed/
 | `strict_v1_validation.parquet` | 27 425 lignes |
 | `strict_v1_test.parquet` | 25 352 lignes |
 | `strict_v1_labels_available_as_of_20180101T000000.parquet` | 41 197 labels matures |
-| `strict_v1_feature_contract.json` | Contrat machine-readable |
+| `strict_v1_feature_contract.json` | Contrat lisible par machine |
 | `strict_v1_exclusions_report.json` | Motifs et statuts exclus |
 | `strict_v1_build_summary.json` | Volumes, classes, manquants, périodes et SHA-256 |
 
-Les hash SHA-256 permettent de vérifier que les fichiers relus sont ceux produits par l'exécution documentée.
+Les empreintes SHA-256 permettent de vérifier que les fichiers relus sont ceux produits par l'exécution documentée.
 
 ### 11.3 Exécution
 
-Depuis la racine du repository, avec l'environnement virtuel actif :
+Depuis la racine du dépôt Git, avec l'environnement virtuel actif :
 
 ```powershell
 python -m src.ml.build_dataset --as-of-date "2018-01-01"
@@ -460,10 +460,10 @@ Ils couvrent :
 - commandes annulées et dates manquantes ;
 - anomalie livraison avant achat ;
 - reproductibilité des transformations ;
-- coordonnées manquantes et flag GPS ;
+- coordonnées manquantes et indicateur GPS ;
 - rejet des doublons ;
 - absence d'identifiants, timestamps et cible dans `X` ;
-- frontières exactes des splits ;
+- frontières exactes des partitions ;
 - couverture et absence de chevauchement ;
 - filtre `as_of_date` sur la date d'observation du label ;
 - export Parquet et JSON ;
@@ -484,11 +484,11 @@ Les fichiers ont été relus depuis le disque après export. Les contrôles ont 
 - 6 534 retards et 89 936 commandes à temps ;
 - effectifs de partitions conformes ;
 - aucun chevauchement ;
-- couverture intégrale du dataset ;
-- neuf features strictes ;
-- aucune métadonnée dans la liste de features ;
+- couverture intégrale du jeu de données ;
+- neuf variables strictes ;
+- aucune métadonnée dans la liste de variables ;
 - 41 197 labels strictement antérieurs au 1er janvier 2018 ;
-- correspondance de tous les hash enregistrés.
+- correspondance de toutes les empreintes enregistrées.
 
 ### 12.4 Non-régression ETL
 
@@ -500,34 +500,34 @@ Le test d'intégration ETL existant a été réexécuté avec succès : dix Parq
 
 - Le fuseau horaire des timestamps Olist n'est pas encodé. Le pipeline conserve les timestamps naïfs et exige une `as_of_date` naïve cohérente.
 - Les coordonnées proviennent d'un référentiel statique non historisé.
-- La V1 est volontairement peu riche : elle mesure une baseline honnête, pas la performance maximale possible.
-- La date promise reste exclue tant que son ordre de calcul par rapport au scoring n'est pas confirmé.
-- Les features panier, vendeur, produit et paiement restent hors contrat strict.
+- La V1 est volontairement peu riche : elle mesure une référence honnête, pas la performance maximale possible.
+- La date promise reste exclue tant que son ordre de calcul par rapport au calcul du score n'est pas confirmé.
+- Les variables panier, vendeur, produit et paiement restent hors contrat strict.
 - La population supervisée ne contient que les commandes finalement livrées ; les annulations et indisponibilités nécessitent une politique séparée.
 - Le filtre `as_of` peut introduire une censure des longues livraisons près de la coupure.
-- Les splits fixes conviennent au dataset Olist actuel ; de nouvelles périodes postérieures au 1er septembre 2018 déclencheraient une erreur et exigeraient une configuration explicite.
+- Les partitions fixes conviennent au jeu de données Olist actuel ; de nouvelles périodes postérieures au 1er septembre 2018 déclencheraient une erreur et exigeraient une configuration explicite.
 - Le contrat contient des types de stockage, mais pas encore les encodeurs ou transformations apprises du futur pipeline modèle.
 
 <a id="section-14"></a>
 
 ## 14. Préparation de la Phase 5.3
 
-La Phase 5.3 pourra construire les premières baselines à partir de ce socle, après validation utilisateur. Elle devra :
+La Phase 5.3 pourra construire les premiers modèles de référence à partir de ce socle, après validation utilisateur. Elle devra :
 
-1. charger les Parquet sans reconstruire les splits ;
+1. charger les Parquet sans reconstruire les partitions ;
 2. utiliser exclusivement la liste contractuelle pour `X` ;
-3. ajuster encodage et imputation sur le train ou le fold courant ;
-4. comparer train descriptif et population réellement mature as-of ;
+3. ajuster encodage et imputation sur l'ensemble d'entraînement ou le fold courant ;
+4. comparer l'ensemble d'entraînement descriptif et la population réellement mature à date ;
 5. conserver le test final scellé pendant la sélection ;
-6. commencer par une baseline de prévalence et une régression logistique ;
-7. évaluer PR-AUC, recall, precision, F1, calibration et stabilité temporelle ;
+6. commencer par une référence de prévalence et une régression logistique ;
+7. évaluer PR-AUC, rappel, précision, F1, calibration et stabilité temporelle ;
 8. documenter la performance par mois, État et couverture GPS ;
 9. choisir les dépendances ML explicitement avant de modifier `requirements.txt` ;
-10. ne pas ajouter les features enrichies avant validation de leur contrat opérationnel.
+10. ne pas ajouter les variables enrichies avant validation de leur contrat opérationnel.
 
 ## Conclusion
 
-La Phase 5.2 fournit un pipeline de données ML versionnable, déterministe et contrôlé. Les 96 470 commandes éligibles sont séparées sans chevauchement, les labels inconnus restent exclus, les métadonnées ne contaminent pas la matrice de features et la disponibilité réelle des labels peut être simulée à une date donnée.
+La Phase 5.2 fournit un pipeline de données ML versionnable, déterministe et contrôlé. Les 96 470 commandes éligibles sont séparées sans chevauchement, les labels inconnus restent exclus, les métadonnées ne contaminent pas la matrice de variables et la disponibilité réelle des labels peut être simulée à une date donnée.
 
 Le résultat constitue une base fiable pour évaluer des modèles en Phase 5.3, sans présenter des données historiques incertaines comme disponibles en production.
 

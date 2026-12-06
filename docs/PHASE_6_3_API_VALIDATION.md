@@ -1,128 +1,128 @@
-# Phase 6.3 — FastAPI Analytics API Validation
+# Phase 6.3 — Validation de l'API Analytics FastAPI
 
-> Final validation report for the local, read-only Analytics API of the E-Commerce Data Intelligence Platform.
+> Rapport de validation final de l'API Analytics locale et en lecture seule de l'E-Commerce Data Intelligence Platform.
 
-## 1. Executive Summary
+## 1. Résumé exécutif
 
-Phase 6.3 completes the analytical scope of the FastAPI backend. The implementation exposes the seven validated PostgreSQL `analytics` views through typed, versioned HTTP resources while preserving their grains, business definitions, decimal precision, nullability, and percentage scale.
+La Phase 6.3 complète le périmètre analytique du backend FastAPI. L'implémentation expose les sept vues PostgreSQL `analytics` validées au moyen de ressources HTTP typées et versionnées, tout en préservant leur granularité, leurs définitions métier, leur précision décimale, leur nullabilité et leur échelle de pourcentage.
 
-The delivered API contains:
+L'API livrée comprend :
 
-- two operational Health endpoints;
-- seven Analytics endpoints;
-- a modular `router → service → repository → PostgreSQL` architecture;
-- typed configuration with Pydantic Settings;
-- a bounded synchronous SQLAlchemy connection pool using Psycopg 3;
-- a dedicated PostgreSQL login restricted to the approved analytical views;
-- centralized, secret-safe error responses;
-- restrictive local CORS settings;
-- structured application logging;
-- offline unit and API tests;
-- an explicitly opt-in PostgreSQL integration test.
+- deux points de terminaison opérationnels de santé ;
+- sept points de terminaison Analytics ;
+- une architecture modulaire `router → service → repository → PostgreSQL` ;
+- une configuration typée avec Pydantic Settings ;
+- un pool de connexions SQLAlchemy synchrones borné utilisant Psycopg 3 ;
+- un identifiant PostgreSQL dédié et limité aux vues analytiques approuvées ;
+- des réponses d'erreur centralisées qui protègent les secrets ;
+- des paramètres CORS locaux restrictifs ;
+- une journalisation applicative structurée ;
+- des tests unitaires et API hors ligne ;
+- un test d'intégration PostgreSQL à activation explicite.
 
-The final validated test run recorded:
+La dernière exécution validée des tests a produit :
 
 ```text
 114 passed, 1 skipped, 4 subtests passed in 14.74s
 ```
 
-The skipped test is the PostgreSQL integration module when the standard suite runs without its explicit opt-in environment flag. That integration test was executed successfully in a separate authorized session. The nine HTTP endpoints were then exercised against PostgreSQL, all seven analytical resources were compared with samples from their authoritative SQL views, and seven initial negative requests returned the expected validation or error responses.
+Le test ignoré correspond au module d'intégration PostgreSQL lorsque la suite standard s'exécute sans son indicateur d'environnement d'activation explicite. Ce test d'intégration a été exécuté avec succès au cours d'une session autorisée distincte. Les neuf points de terminaison HTTP ont ensuite été testés avec PostgreSQL, les sept ressources analytiques ont été comparées à des échantillons de leurs vues SQL de référence et sept requêtes négatives initiales ont renvoyé les réponses de validation ou d'erreur attendues.
 
-### Decision
+### Décision
 
-**Phase 6.3 Analytics API: GO for local read-only analytical use.**
+**API Analytics de la Phase 6.3 : GO pour une utilisation analytique locale en lecture seule.**
 
-This decision does not authorize public deployment, a production inference service, model loading, ML scoring, automated alerts, or operational interventions. The experimental ML API remains outside this phase.
+Cette décision n'autorise ni déploiement public, ni service d'inférence en production, ni chargement de modèle, ni calcul de score ML, ni alerte automatisée, ni intervention opérationnelle. L'API ML expérimentale reste hors du périmètre de cette phase.
 
 ---
 
-## 2. Scope and Invariants
+## 2. Périmètre et invariants
 
-### 2.1 Included
+### 2.1 Inclus
 
-- FastAPI application and lifecycle.
-- PostgreSQL configuration and pooled connections.
-- Liveness and readiness.
-- Seven read-only analytical resources.
-- Request validation, filters, sorting, and pagination.
-- Typed response contracts.
-- Exact decimal serialization.
-- CORS, logging, and normalized errors.
-- Offline tests and opt-in PostgreSQL integration.
-- Live validation against the provisioned read-only role.
+- Application FastAPI et cycle de vie.
+- Configuration PostgreSQL et connexions regroupées en pool.
+- Activité et disponibilité.
+- Sept ressources analytiques en lecture seule.
+- Validation des requêtes, filtres, tri et pagination.
+- Contrats de réponse typés.
+- Sérialisation décimale exacte.
+- CORS, journalisation et erreurs normalisées.
+- Tests hors ligne et intégration PostgreSQL à activation explicite.
+- Validation réelle avec le rôle provisionné en lecture seule.
 
-### 2.2 Excluded
+### 2.2 Exclus
 
-- PostgreSQL schema changes or migrations.
-- ETL execution.
-- Power BI changes.
-- ML model loading or inference.
-- Access to the locked final holdout.
-- Recalculation of historical ML metrics.
+- Modifications de schéma PostgreSQL ou migrations.
+- Exécution de l'ETL.
+- Modifications Power BI.
+- Chargement de modèle ML ou inférence.
+- Accès au holdout final verrouillé.
+- Recalcul des métriques ML historiques.
 - React.
-- Authentication and authorization for public users.
-- Docker, orchestration, CI/CD, and monitoring infrastructure.
+- Authentification et autorisation des utilisateurs publics.
+- Docker, orchestration, CI/CD et infrastructure de supervision.
 
-### 2.3 Permanent ML Boundary
+### 2.3 Limite permanente du ML
 
-Phase 5 remains governed by the following decisions:
+La Phase 5 reste régie par les décisions suivantes :
 
-- Experimental Evaluation: **GO**.
-- Generalization: **NO-GO**.
-- Production Readiness: **NO-GO**.
+- Évaluation expérimentale : **GO**.
+- Généralisation : **NO-GO**.
+- Préparation à la production : **NO-GO**.
 
-The candidate `strict_v1_logistic_top10_v1` remains experimental. Its scores are not reliable delay probabilities, and its retrospective monthly Top 10% policy is not an operational alerting rule. Phase 6.3 does not import `src/ml`, load a `joblib` artifact, access the final holdout, or expose ML results as production predictions.
+Le candidat `strict_v1_logistic_top10_v1` reste expérimental. Ses scores ne constituent pas des probabilités fiables de retard et sa politique mensuelle rétrospective Top 10% n'est pas une règle d'alerte opérationnelle. La Phase 6.3 n'importe pas `src/ml`, ne charge aucun artefact `joblib`, n'accède pas au holdout final et n'expose pas les résultats ML comme des prédictions de production.
 
 ---
 
-## 3. Progression from Phases 6.1, 6.2, and 6.2.1
+## 3. Progression depuis les Phases 6.1, 6.2 et 6.2.1
 
 ### 3.1 Phase 6.1 — Architecture
 
-Phase 6.1 audited the repository and established the backend architecture:
+La Phase 6.1 a audité le dépôt et établi l'architecture du backend :
 
-- FastAPI under `src/api/`;
-- versioned `/api/v1` routes;
-- thin routers;
-- Pydantic schemas;
-- services for presentation and application rules;
-- SQLAlchemy Core repositories;
-- synchronous PostgreSQL access;
-- strict separation between Analytics and experimental ML scopes.
+- FastAPI sous `src/api/` ;
+- routes `/api/v1` versionnées ;
+- routeurs légers ;
+- schémas Pydantic ;
+- services pour les règles de présentation et d'application ;
+- dépôts de données SQLAlchemy Core ;
+- accès PostgreSQL synchrone ;
+- séparation stricte entre les périmètres Analytics et ML expérimental.
 
-The architecture received **GO WITH CONDITIONS**, primarily pending a dedicated PostgreSQL identity and real integration validation.
+L'architecture a reçu la décision **GO WITH CONDITIONS**, principalement dans l'attente d'une identité PostgreSQL dédiée et d'une validation d'intégration réelle.
 
-### 3.2 Phase 6.2 — Backend Foundation
+### 3.2 Phase 6.2 — Fondation du backend
 
-Phase 6.2 implemented:
+La Phase 6.2 a implémenté :
 
-- the application factory;
-- typed settings;
-- the database lifecycle;
-- the bounded pool and timeouts;
-- liveness and readiness;
-- error contracts;
-- CORS and logging;
-- offline tests;
-- the opt-in `SELECT 1` integration test.
+- la fabrique d'application ;
+- les paramètres typés ;
+- le cycle de vie de la base de données ;
+- le pool borné et les délais d'expiration ;
+- l'activité et la disponibilité ;
+- les contrats d'erreur ;
+- CORS et la journalisation ;
+- les tests hors ligne ;
+- le test d'intégration `SELECT 1` à activation explicite.
 
-At that historical checkpoint, no Analytics endpoint existed and no real PostgreSQL connection had been claimed.
+À ce jalon historique, aucun point de terminaison Analytics n'existait et aucune connexion PostgreSQL réelle n'avait été revendiquée.
 
-### 3.3 Phase 6.2.1 — PostgreSQL Security
+### 3.3 Phase 6.2.1 — Sécurité PostgreSQL
 
-Phase 6.2.1 performed a static review, a live metadata and ACL audit, an administrative capability audit, and a gated provisioning design. The final provisioning established the dedicated `ecommerce_api_readonly` role and verified its effective state.
+La Phase 6.2.1 a réalisé une revue statique, un audit réel des métadonnées et ACL, un audit des capacités administratives et une conception de provisionnement contrôlée par des gates. Le provisionnement final a établi le rôle dédié `ecommerce_api_readonly` et vérifié son état effectif.
 
-The preactivation and postactivation security gates completed with `PASS` and process exit code `0`. The role was configured with SCRAM-SHA-256 authentication, `LOGIN`, no administrative attributes, no unexpected memberships, and minimal direct privileges.
+Les gates de sécurité de préactivation et de postactivation se sont terminés avec `PASS` et le code de sortie de processus `0`. Le rôle a été configuré avec l'authentification SCRAM-SHA-256, `LOGIN`, sans attribut administratif, sans appartenance inattendue et avec des privilèges directs minimaux.
 
-### 3.4 Phase 6.3 — Analytics Resources
+### 3.4 Phase 6.3 — Ressources Analytics
 
-Phase 6.3 added the real repository and service layers and exposed the seven approved analytical resources. It then validated the HTTP contracts offline and exercised them against the live read-only PostgreSQL identity.
+La Phase 6.3 a ajouté les couches réelles de dépôt de données et de service, puis exposé les sept ressources analytiques approuvées. Elle a ensuite validé les contrats HTTP hors ligne et les a testés avec l'identité PostgreSQL réelle en lecture seule.
 
-The conditions recorded in the earlier phase-specific reports were therefore resolved chronologically. Those reports remain accurate historical snapshots of the state at the time each step was performed.
+Les conditions consignées dans les rapports propres aux phases antérieures ont donc été résolues chronologiquement. Ces rapports restent des instantanés historiques exacts de l'état au moment où chaque étape a été réalisée.
 
 ---
 
-## 4. Implemented Architecture
+## 4. Architecture implémentée
 
 ```text
 HTTP client
@@ -153,7 +153,7 @@ Psycopg 3 / bounded pool
 PostgreSQL analytics views
 ```
 
-### 4.1 Source Layout
+### 4.1 Organisation des sources
 
 ```text
 src/api/
@@ -178,122 +178,122 @@ src/api/
     └── analytics.py
 ```
 
-### 4.2 Layer Responsibilities
+### 4.2 Responsabilités des couches
 
-| Layer | Responsibility |
+| Couche | Responsabilité |
 |---|---|
-| `main` | Application factory, lifespan, middleware, CORS, router registration |
-| `core.config` | Typed environment configuration and security validation |
-| `core.database` | Lazy engine lifecycle, pool, timeouts, connection contexts |
-| `core.exceptions` | Stable public errors and secret-safe handlers |
-| `core.logging` | Minimal JSON application logs |
-| `dependencies` | Request-scoped repository and service construction |
-| `routers` | HTTP parameters and response models |
-| `services` | Period validation, metadata, row-to-contract mapping |
-| `repositories` | Fixed SQLAlchemy Core `SELECT` statements |
-| `schemas` | Typed public JSON contracts and exact serialization |
+| `main` | Fabrique d'application, cycle de vie, intergiciel, CORS, enregistrement des routeurs |
+| `core.config` | Configuration d'environnement typée et validation de sécurité |
+| `core.database` | Cycle de vie paresseux du moteur, pool, délais d'expiration, contextes de connexion |
+| `core.exceptions` | Erreurs publiques stables et gestionnaires protégeant les secrets |
+| `core.logging` | Journaux applicatifs JSON minimaux |
+| `dependencies` | Construction du dépôt de données et du service à l'échelle de la requête |
+| `routers` | Paramètres HTTP et modèles de réponse |
+| `services` | Validation des périodes, métadonnées, conversion des lignes vers les contrats |
+| `repositories` | Instructions `SELECT` SQLAlchemy Core fixes |
+| `schemas` | Contrats JSON publics typés et sérialisation exacte |
 
-The application imports without opening a PostgreSQL connection. The engine is created lazily during the FastAPI lifespan and disposed during shutdown. A new engine is not created for each request.
+L'application s'importe sans ouvrir de connexion PostgreSQL. Le moteur est créé de manière paresseuse pendant le cycle de vie FastAPI et libéré à l'arrêt. Aucun nouveau moteur n'est créé pour chaque requête.
 
 ---
 
-## 5. Dependencies
+## 5. Dépendances
 
-The backend dependencies are isolated in `requirements-api.txt`:
+Les dépendances du backend sont isolées dans `requirements-api.txt` :
 
-| Dependency | Version | Purpose |
+| Dépendance | Version | Rôle |
 |---|---:|---|
-| FastAPI | 0.165.0 | HTTP API and OpenAPI |
-| Uvicorn | 0.54.0 | Local ASGI server |
-| Pydantic | 2.14.4 | Request and response contracts |
-| pydantic-settings | 2.16.3 | Typed environment configuration |
-| SQLAlchemy | 2.0.58 | SQLAlchemy Core and connection pool |
-| Psycopg | 3.3.9 | Synchronous PostgreSQL driver |
-| pytest | 9.2.0 | Automated tests |
-| HTTPX | 0.28.1 | In-process ASGI API tests |
+| FastAPI | 0.165.0 | API HTTP et OpenAPI |
+| Uvicorn | 0.54.0 | Serveur ASGI local |
+| Pydantic | 2.14.4 | Contrats de requête et de réponse |
+| pydantic-settings | 2.16.3 | Configuration d'environnement typée |
+| SQLAlchemy | 2.0.58 | SQLAlchemy Core et pool de connexions |
+| Psycopg | 3.3.9 | Pilote PostgreSQL synchrone |
+| pytest | 9.2.0 | Tests automatisés |
+| HTTPX | 0.28.1 | Tests API ASGI dans le processus |
 
-The historical ETL and ML dependency set is not rewritten by this file.
+Cet ensemble de dépendances ne réécrit pas les dépendances historiques ETL et ML.
 
 ---
 
-## 6. Configuration and Secret Handling
+## 6. Configuration et gestion des secrets
 
-### 6.1 API Settings
+### 6.1 Paramètres de l'API
 
-The application supports:
+L'application prend en charge :
 
 - `APP_NAME`;
 - `APP_ENV`;
 - `APP_VERSION`;
 - `API_V1_PREFIX`;
 - `DATABASE_URL`;
-- pool size, overflow, acquisition timeout, and recycle settings;
-- connection and statement timeouts;
-- CORS origins;
-- log level.
+- taille du pool, débordement, délai d'acquisition et paramètres de recyclage ;
+- délais de connexion et d'instruction ;
+- origines CORS ;
+- niveau de journalisation.
 
-Supported environments are `development`, `test`, and `production`.
+Les environnements pris en charge sont `development`, `test` et `production`.
 
-### 6.2 Dedicated Identity
+### 6.2 Identité dédiée
 
-`DATABASE_URL` must use the exact PostgreSQL user:
+`DATABASE_URL` doit utiliser l'utilisateur PostgreSQL exact :
 
 ```text
 ecommerce_api_readonly
 ```
 
-The setting is validated when the configuration is built and checked again immediately before engine creation. `postgres`, `ecommerce_user`, and other identities are rejected.
+Le paramètre est validé lors de la construction de la configuration, puis vérifié à nouveau juste avant la création du moteur. `postgres`, `ecommerce_user` et les autres identités sont rejetés.
 
-The legacy `DB_*` variables remain accepted so that the shared project `.env` can be parsed, but they are never used to construct the API connection. There is no fallback from a missing `DATABASE_URL` to the ETL identity.
+Les anciennes variables `DB_*` restent acceptées afin que le fichier `.env` partagé du projet puisse être analysé, mais elles ne servent jamais à construire la connexion de l'API. Une absence de `DATABASE_URL` ne provoque aucun repli vers l'identité ETL.
 
-### 6.3 Secret Protection
+### 6.3 Protection des secrets
 
 - `DATABASE_URL` is stored as `SecretStr`.
-- No real secret appears in `.env.example`.
-- `.env`, `.env.*`, and `*.env` are ignored by Git, with an explicit exception for `.env.example`.
-- Engine parameters are hidden through SQLAlchemy `hide_parameters=True`.
-- Public errors never include a DSN, SQL statement, password, or traceback.
-- Logs contain an event name, request ID, and exception type, not connection strings.
+- Aucun secret réel n'apparaît dans `.env.example`.
+- `.env`, `.env.*` et `*.env` sont ignorés par Git, avec une exception explicite pour `.env.example`.
+- Les paramètres du moteur sont masqués par SQLAlchemy avec `hide_parameters=True`.
+- Les erreurs publiques ne contiennent jamais de DSN, d'instruction SQL, de mot de passe ou de trace d'appels.
+- Les journaux contiennent un nom d'événement, un identifiant de requête et un type d'exception, mais aucune chaîne de connexion.
 
 ---
 
-## 7. PostgreSQL Read-Only Contract
+## 7. Contrat PostgreSQL en lecture seule
 
-### 7.1 Target
+### 7.1 Cible
 
-| Property | Validated value |
+| Propriété | Valeur validée |
 |---|---|
-| Server | PostgreSQL 18.1 |
-| Database | `ecommerce_dw` |
-| Host | `localhost` |
+| Serveur | PostgreSQL 18.1 |
+| Base de données | `ecommerce_dw` |
+| Hôte | `localhost` |
 | Port | `5432` |
-| API role | `ecommerce_api_readonly` |
-| Authentication | SCRAM-SHA-256 |
+| Rôle API | `ecommerce_api_readonly` |
+| Authentification | SCRAM-SHA-256 |
 
-### 7.2 Role Parameters
+### 7.2 Paramètres du rôle
 
-| Parameter | Effective contract |
+| Paramètre | Contrat effectif |
 |---|---|
 | `default_transaction_read_only` | `on` |
 | `statement_timeout` | `5s` |
 | `lock_timeout` | `2s` |
 | `idle_in_transaction_session_timeout` | `30s` |
 
-The backend additionally sends `default_transaction_read_only=on` and the configured statement timeout at connection establishment. Application-level read-only settings supplement but do not replace PostgreSQL privileges.
+Le backend envoie également `default_transaction_read_only=on` et le délai d'instruction configuré lors de l'établissement de la connexion. Les paramètres applicatifs de lecture seule complètent les privilèges PostgreSQL, sans les remplacer.
 
-### 7.3 Minimal Privileges
+### 7.3 Privilèges minimaux
 
-The role has only the approved application access:
+Le rôle dispose uniquement de l'accès applicatif approuvé :
 
-- `CONNECT` on `ecommerce_dw`;
-- `USAGE` on schema `analytics`;
-- `SELECT` on the seven approved views.
+- `CONNECT` sur `ecommerce_dw` ;
+- `USAGE` sur le schéma `analytics` ;
+- `SELECT` sur les sept vues approuvées.
 
-It is not the owner of the database, schemas, views, warehouse tables, staging tables, sequences, or application functions. No unexpected membership or `WITH GRANT OPTION` was accepted by the security gates.
+Il n'est propriétaire ni de la base, ni des schémas, ni des vues, ni des tables de l'entrepôt, ni des tables de staging, ni des séquences, ni des fonctions applicatives. Les gates de sécurité n'ont accepté aucune appartenance inattendue ni `WITH GRANT OPTION`.
 
-The PostgreSQL default `PUBLIC TEMPORARY` behavior was explicitly accepted for local development during provisioning. No global `REVOKE` was executed because it could affect ETL, Power BI, or other consumers.
+Le comportement PostgreSQL par défaut `PUBLIC TEMPORARY` a été explicitement accepté pour le développement local pendant le provisionnement. Aucun `REVOKE` global n'a été exécuté, car il aurait pu affecter l'ETL, Power BI ou d'autres consommateurs.
 
-### 7.4 Approved Views
+### 7.4 Vues approuvées
 
 1. `analytics.vw_global_kpis`
 2. `analytics.vw_monthly_sales`
@@ -303,77 +303,77 @@ The PostgreSQL default `PUBLIC TEMPORARY` behavior was explicitly accepted for l
 6. `analytics.vw_customer_satisfaction`
 7. `analytics.vw_delivery_satisfaction`
 
-The repository does not reflect arbitrary tables and does not execute user-provided SQL. Every selected column is declared explicitly.
+Le dépôt de données ne réalise aucune réflexion de tables arbitraires et n'exécute aucun SQL fourni par l'utilisateur. Chaque colonne sélectionnée est déclarée explicitement.
 
 ---
 
-## 8. Connection Pool and Timeouts
+## 8. Pool de connexions et délais d'expiration
 
-Default pool settings are deliberately modest:
+Les paramètres par défaut du pool sont volontairement modestes :
 
-| Setting | Default |
+| Paramètre | Valeur par défaut |
 |---|---:|
-| Pool size | 5 |
-| Maximum overflow | 5 |
-| Pool acquisition timeout | 10 seconds |
-| Pool recycle | 1,800 seconds |
-| Connection timeout | 5 seconds |
-| Statement timeout | 5,000 milliseconds |
+| Taille du pool | 5 |
+| Débordement maximal | 5 |
+| Délai d'acquisition du pool | 10 secondes |
+| Recyclage du pool | 1,800 secondes |
+| Délai de connexion | 5 secondes |
+| Délai d'instruction | 5,000 millisecondes |
 
-`pool_pre_ping=True` detects stale pooled connections. Connections are returned through context managers, and engine disposal is guaranteed during application shutdown.
+`pool_pre_ping=True` détecte les connexions obsolètes du pool. Les connexions sont restituées par des gestionnaires de contexte et la libération du moteur est garantie à l'arrêt de l'application.
 
-The three timeout classes remain distinct:
+Les trois catégories de délais restent distinctes :
 
-- connection timeout limits initial network establishment;
-- pool timeout limits waiting for an available pooled connection;
-- statement timeout limits SQL execution.
+- le délai de connexion limite l'établissement réseau initial ;
+- le délai du pool limite l'attente d'une connexion disponible ;
+- le délai d'instruction limite l'exécution SQL.
 
 ---
 
-## 9. HTTP Endpoints
+## 9. Points de terminaison HTTP
 
-All endpoints are versioned under `/api/v1`.
+Tous les points de terminaison sont versionnés sous `/api/v1`.
 
-### 9.1 Health
+### 9.1 Santé
 
-| Method and path | PostgreSQL access | Expected success |
+| Méthode et chemin | Accès PostgreSQL | Résultat attendu |
 |---|---|---|
-| `GET /api/v1/health/live` | None | HTTP 200, process status `ok` |
-| `GET /api/v1/health/ready` | `SELECT 1` | HTTP 200 when available, HTTP 503 otherwise |
+| `GET /api/v1/health/live` | Aucun | HTTP 200, état du processus `ok` |
+| `GET /api/v1/health/ready` | `SELECT 1` | HTTP 200 si disponible, sinon HTTP 503 |
 
-Liveness remains independent of database configuration and availability.
+L'activité reste indépendante de la configuration et de la disponibilité de la base de données.
 
 ### 9.2 Analytics
 
-| Method and path | Source view | Parameters |
+| Méthode et chemin | Vue source | Paramètres |
 |---|---|---|
-| `GET /api/v1/analytics/overview` | `vw_global_kpis` | None |
-| `GET /api/v1/analytics/sales/monthly` | `vw_monthly_sales` | Optional inclusive `start_date`, `end_date` |
-| `GET /api/v1/analytics/categories` | `vw_category_sales` | `limit`, `offset`, allowlisted `sort_by`, `sort_order` |
-| `GET /api/v1/analytics/sellers` | `vw_seller_performance` | `limit`, `offset`, allowlisted `sort_by`, `sort_order` |
-| `GET /api/v1/analytics/delivery/monthly` | `vw_delivery_performance` | Optional inclusive `start_date`, `end_date` |
-| `GET /api/v1/analytics/reviews/monthly` | `vw_customer_satisfaction` | Optional inclusive `start_date`, `end_date` |
-| `GET /api/v1/analytics/delivery-satisfaction` | `vw_delivery_satisfaction` | None |
+| `GET /api/v1/analytics/overview` | `vw_global_kpis` | Aucun |
+| `GET /api/v1/analytics/sales/monthly` | `vw_monthly_sales` | `start_date`, `end_date` inclusifs et facultatifs |
+| `GET /api/v1/analytics/categories` | `vw_category_sales` | `limit`, `offset`, `sort_by`, `sort_order` sur liste d'autorisation |
+| `GET /api/v1/analytics/sellers` | `vw_seller_performance` | `limit`, `offset`, `sort_by`, `sort_order` sur liste d'autorisation |
+| `GET /api/v1/analytics/delivery/monthly` | `vw_delivery_performance` | `start_date`, `end_date` inclusifs et facultatifs |
+| `GET /api/v1/analytics/reviews/monthly` | `vw_customer_satisfaction` | `start_date`, `end_date` inclusifs et facultatifs |
+| `GET /api/v1/analytics/delivery-satisfaction` | `vw_delivery_satisfaction` | Aucun |
 
-### 9.3 Query Safety
+### 9.3 Sécurité des requêtes
 
-- No `SELECT *`.
-- No ORM mapping of analytical views.
-- No `INSERT`, `UPDATE`, `DELETE`, DDL, or migration.
-- Date values are bound parameters.
-- Sort fields are enums backed by fixed column mappings.
-- Sort direction is limited to `asc` or `desc`.
-- Page size is limited to 1–100.
-- Category and seller queries include stable secondary ordering.
-- Monthly resources are sorted chronologically.
+- Aucun `SELECT *`.
+- Aucun mappage ORM des vues analytiques.
+- Aucun `INSERT`, `UPDATE`, `DELETE`, DDL ou migration.
+- Les valeurs de date sont des paramètres liés.
+- Les champs de tri sont des énumérations adossées à des mappages de colonnes fixes.
+- Le sens de tri est limité à `asc` ou `desc`.
+- La taille de page est limitée à 1–100.
+- Les requêtes de catégories et de vendeurs comprennent un ordre secondaire stable.
+- Les ressources mensuelles sont triées chronologiquement.
 
-The views retain different grains and are never joined together by the API.
+Les vues conservent des granularités différentes et ne sont jamais jointes entre elles par l'API.
 
 ---
 
-## 10. JSON Contracts
+## 10. Contrats JSON
 
-Successful Analytics responses use:
+Les réponses Analytics réussies utilisent :
 
 ```json
 {
@@ -386,36 +386,36 @@ Successful Analytics responses use:
 }
 ```
 
-List resources return an array in `data`. Temporal metadata records optional bounds, while paginated metadata records limit, offset, sort field, and sort order.
+Les ressources de type liste renvoient un tableau dans `data`. Les métadonnées temporelles consignent les bornes facultatives, tandis que les métadonnées paginées consignent la limite, le décalage, le champ et le sens de tri.
 
-### 10.1 Precision
+### 10.1 Précision
 
-PostgreSQL `numeric` values are loaded as `Decimal` and serialized directly to strings. No conversion through binary floating point occurs. This applies to:
+Les valeurs PostgreSQL `numeric` sont chargées comme `Decimal` et sérialisées directement en chaînes. Aucune conversion par virgule flottante binaire n'intervient. Cela s'applique aux éléments suivants :
 
-- BRL amounts;
-- averages;
-- decimal day durations;
-- average review scores;
-- percentage values.
+- montants en BRL ;
+- moyennes ;
+- durées décimales en jours ;
+- notes moyennes des avis ;
+- valeurs en pourcentage.
 
-### 10.2 Percentages
+### 10.2 Pourcentages
 
-Percentage fields preserve the SQL scale of 0–100. They are not converted to fractions and are not recomputed from monthly averages.
+Les champs de pourcentage conservent l'échelle SQL de 0–100. Ils ne sont pas convertis en fractions et ne sont pas recalculés à partir des moyennes mensuelles.
 
-Monthly sales growth remains an exact decimal string and may legitimately be negative or exceed 100.
+La croissance mensuelle des ventes reste une chaîne décimale exacte et peut légitimement être négative ou dépasser 100.
 
-### 10.3 Dates and Nullability
+### 10.3 Dates et nullabilité
 
-- Dates use ISO `YYYY-MM-DD`.
-- SQL `NULL` becomes JSON `null`.
-- Invalid date syntax returns HTTP 422.
-- A reversed date range returns HTTP 422 before repository access.
+- Les dates utilisent le format ISO `YYYY-MM-DD`.
+- SQL `NULL` devient JSON `null`.
+- Une syntaxe de date invalide renvoie HTTP 422.
+- Une plage de dates inversée renvoie HTTP 422 avant l'accès au dépôt de données.
 
 ---
 
-## 11. Error Handling
+## 11. Gestion des erreurs
 
-Expected public errors use a stable envelope:
+Les erreurs publiques attendues utilisent une enveloppe stable :
 
 ```json
 {
@@ -427,114 +427,114 @@ Expected public errors use a stable envelope:
 }
 ```
 
-| Condition | HTTP status |
+| Condition | État HTTP |
 |---|---:|
-| Unknown route | 404 |
-| Invalid request parameter | 422 |
-| Invalid date range | 422 |
-| PostgreSQL unavailable | 503 |
-| Analytics data unavailable | 503 |
-| Unexpected application error | 500 |
+| Route inconnue | 404 |
+| Paramètre de requête invalide | 422 |
+| Plage de dates invalide | 422 |
+| PostgreSQL indisponible | 503 |
+| Données Analytics indisponibles | 503 |
+| Erreur applicative inattendue | 500 |
 
-Validation details include only field locations and error types. Submitted values are not echoed. PostgreSQL exceptions are wrapped before they reach the service layer, and public responses contain no internal exception text.
+Les détails de validation comprennent uniquement l'emplacement des champs et les types d'erreurs. Les valeurs soumises ne sont pas répétées. Les exceptions PostgreSQL sont encapsulées avant d'atteindre la couche de service et les réponses publiques ne contiennent aucun texte d'exception interne.
 
 ---
 
-## 12. CORS, Logging, and Local Exposure
+## 12. CORS, journalisation et exposition locale
 
-Default allowed origins are:
+Les origines autorisées par défaut sont :
 
 ```text
 http://localhost:5173
 http://127.0.0.1:5173
 ```
 
-Wildcard origins are rejected. Credentials are disabled. Allowed methods are `GET` and `OPTIONS`.
+Les origines avec caractère générique sont rejetées. Les informations d'identification sont désactivées. Les méthodes autorisées sont `GET` et `OPTIONS`.
 
-The supported local launch command binds exclusively to loopback:
+La commande de lancement local prise en charge écoute exclusivement sur l'interface de bouclage :
 
 ```powershell
 python -m uvicorn src.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-CORS is not authentication. Binding to `0.0.0.0`, exposing the API publicly, or placing it behind an external reverse proxy requires a separate security design.
+CORS n'est pas un mécanisme d'authentification. Une écoute sur `0.0.0.0`, une exposition publique de l'API ou son placement derrière un proxy inverse externe exigent une conception de sécurité distincte.
 
-Application logs use compact JSON and include request correlation identifiers without sensitive configuration values.
+Les journaux applicatifs utilisent un JSON compact et comprennent des identifiants de corrélation des requêtes sans valeur de configuration sensible.
 
 ---
 
-## 13. Automated Test Validation
+## 13. Validation des tests automatisés
 
-### 13.1 Standard Command
+### 13.1 Commande standard
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q -W error
 ```
 
-### 13.2 Validated Result
+### 13.2 Résultat validé
 
 ```text
 114 passed, 1 skipped, 4 subtests passed in 14.74s
 ```
 
-This result covers the repository test suite under the validated local environment. The PostgreSQL integration module remains skipped during a standard run unless it receives both an explicit activation flag and an explicit API database configuration.
+Ce résultat couvre la suite de tests du dépôt dans l'environnement local validé. Le module d'intégration PostgreSQL reste ignoré lors d'une exécution standard, sauf s'il reçoit à la fois un indicateur d'activation explicite et une configuration explicite de la base de données de l'API.
 
-### 13.3 API Coverage
+### 13.3 Couverture de l'API
 
-The versioned API tests cover:
+Les tests de l'API versionnée couvrent :
 
-- import without creating a database resource;
-- application metadata and OpenAPI;
-- route registration;
-- lifespan startup and disposal;
-- configuration validation;
-- rejection of ETL and administrator identities;
-- absence of ETL credential fallback;
-- secret masking;
-- bounded pool configuration;
-- lazy engine creation;
-- readiness and connection error wrapping;
-- liveness independence;
-- readiness success, unavailability, timeout, and missing configuration;
-- CORS allowed and rejected origins;
-- normalized HTTP, validation, and internal errors;
-- all seven Analytics response envelopes;
-- exact decimal precision;
-- percentage scale, dates, and nulls;
-- pagination and sort metadata;
-- rejection of unsafe parameters;
-- temporal filters and reversed ranges;
-- database failure sanitization;
-- repository view allowlisting;
-- absence of `SELECT *` and mutative SQL;
-- bound temporal parameters;
-- stable secondary ordering;
-- service-level grain preservation.
+- l'import sans création de ressource de base de données ;
+- les métadonnées de l'application et OpenAPI ;
+- l'enregistrement des routes ;
+- le démarrage et la libération du cycle de vie ;
+- la validation de la configuration ;
+- le rejet des identités ETL et administrateur ;
+- l'absence de repli sur les informations d'identification ETL ;
+- le masquage des secrets ;
+- la configuration d'un pool borné ;
+- la création paresseuse du moteur ;
+- l'encapsulation des erreurs de disponibilité et de connexion ;
+- l'indépendance de l'activité ;
+- le succès de la disponibilité, l'indisponibilité, le dépassement de délai et la configuration manquante ;
+- les origines CORS autorisées et rejetées ;
+- les erreurs HTTP, de validation et internes normalisées ;
+- les sept enveloppes de réponse Analytics ;
+- la précision décimale exacte ;
+- l'échelle des pourcentages, les dates et les valeurs nulles ;
+- les métadonnées de pagination et de tri ;
+- le rejet des paramètres non sûrs ;
+- les filtres temporels et les plages inversées ;
+- l'assainissement des défaillances de base de données ;
+- la liste d'autorisation des vues du dépôt de données ;
+- l'absence de `SELECT *` et de SQL mutatif ;
+- les paramètres temporels liés ;
+- l'ordre secondaire stable ;
+- la préservation de la granularité au niveau du service.
 
-### 13.4 Opt-In PostgreSQL Test
+### 13.4 Test PostgreSQL à activation explicite
 
-The opt-in module constructs settings with `_env_file=None`, creates the real engine, executes only `SELECT 1`, and disposes the engine in `finally`.
+Le module à activation explicite construit les paramètres avec `_env_file=None`, crée le moteur réel, exécute uniquement `SELECT 1` et libère le moteur dans `finally`.
 
-It was executed successfully in a separate authorized run. It remains skipped by default so that a normal test run cannot connect to PostgreSQL accidentally.
+Il a été exécuté avec succès lors d'une exécution autorisée distincte. Il reste ignoré par défaut afin qu'une exécution normale des tests ne puisse pas se connecter accidentellement à PostgreSQL.
 
 ---
 
-## 14. Manual Live Validation
+## 14. Validation réelle manuelle
 
-Manual validation is reported separately from automated tests because it depends on the local PostgreSQL instance and its provisioned secret.
+La validation manuelle est présentée séparément des tests automatisés, car elle dépend de l'instance PostgreSQL locale et de son secret provisionné.
 
-### 14.1 Preconditions
+### 14.1 Conditions préalables
 
-- PostgreSQL 18.1 running locally.
-- Database `ecommerce_dw` available.
-- Role `ecommerce_api_readonly` provisioned.
-- Preactivation and postactivation security gates returning `PASS` and exit code `0`.
-- API bound to `127.0.0.1`.
-- No ETL or administrator identity used by FastAPI.
+- PostgreSQL 18.1 exécuté localement.
+- Base de données `ecommerce_dw` disponible.
+- Rôle `ecommerce_api_readonly` provisionné.
+- Gates de sécurité de préactivation et postactivation renvoyant `PASS` et le code de sortie `0`.
+- API à l'écoute sur `127.0.0.1`.
+- Aucune identité ETL ou administrateur utilisée par FastAPI.
 
-### 14.2 Nine HTTP Endpoints
+### 14.2 Neuf points de terminaison HTTP
 
-The following endpoints returned the expected successful contracts:
+Les points de terminaison suivants ont renvoyé les contrats de succès attendus :
 
 1. `/api/v1/health/live`
 2. `/api/v1/health/ready`
@@ -546,197 +546,197 @@ The following endpoints returned the expected successful contracts:
 8. `/api/v1/analytics/reviews/monthly`
 9. `/api/v1/analytics/delivery-satisfaction`
 
-### 14.3 Seven SQL/API Sample Comparisons
+### 14.3 Sept comparaisons d'échantillons SQL/API
 
-Each Analytics endpoint was compared with a sample from its authoritative PostgreSQL view. The comparisons checked:
+Chaque point de terminaison Analytics a été comparé à un échantillon de sa vue PostgreSQL de référence. Les comparaisons ont vérifié :
 
-- field names;
-- row grain;
-- ordering;
-- selected filters;
-- integer values;
-- exact decimal values;
-- percentage scale;
-- ISO dates;
-- null preservation.
+- les noms de champs ;
+- la granularité des lignes ;
+- l'ordre ;
+- les filtres sélectionnés ;
+- les valeurs entières ;
+- les valeurs décimales exactes ;
+- l'échelle des pourcentages ;
+- les dates ISO ;
+- la préservation des valeurs nulles.
 
-No KPI expectation was substituted for the database result: the API output was compared to the current view response under the same sample scope.
+Aucune valeur attendue de KPI n'a été substituée au résultat de la base : la sortie de l'API a été comparée à la réponse actuelle de la vue sur le même périmètre d'échantillon.
 
-### 14.4 Seven Initial Negative Tests
+### 14.4 Sept tests négatifs initiaux
 
-The initial live negative checks covered:
+Les contrôles négatifs réels initiaux couvraient :
 
-1. page limit below the allowed minimum;
-2. page limit above the allowed maximum;
-3. negative offset;
-4. unsupported sort field;
-5. unsupported sort direction;
-6. invalid date syntax;
-7. reversed temporal range.
+1. une limite de page inférieure au minimum autorisé ;
+2. une limite de page supérieure au maximum autorisé ;
+3. un décalage négatif ;
+4. un champ de tri non pris en charge ;
+5. un sens de tri non pris en charge ;
+6. une syntaxe de date invalide ;
+7. une plage temporelle inversée.
 
-These requests returned validation-safe responses and did not execute unsafe SQL.
+Ces requêtes ont renvoyé des réponses de validation sûres et n'ont exécuté aucun SQL non sûr.
 
-### 14.5 Cleanup
+### 14.5 Nettoyage
 
-After validation:
+Après validation :
 
-- Uvicorn was stopped cleanly;
-- pooled resources were disposed;
-- temporary environment variables were removed;
-- no PostgreSQL privilege or schema was changed;
-- no test credential was written to the repository.
-
----
-
-## 15. Security Review Before Version Control
-
-The following publication controls were verified:
-
-- `.env` and environment variants are ignored;
-- `.env.example` contains no real credential;
-- virtual environments and Python caches are ignored;
-- logs are ignored;
-- raw, interim, and processed datasets remain excluded;
-- Parquet files remain excluded;
-- ML models, `joblib`, and pickle files remain excluded;
-- Power BI local caches and binary artifacts remain excluded;
-- provisioning SQL contains no password literal;
-- PostgreSQL password hashes are not recorded;
-- test DSNs contain only explicit fake values used to verify sanitization;
-- Power BI is not part of the backend change set;
-- the locked ML holdout is not accessed or published.
+- Uvicorn a été arrêté proprement ;
+- les ressources du pool ont été libérées ;
+- les variables d'environnement temporaires ont été supprimées ;
+- aucun privilège ou schéma PostgreSQL n'a été modifié ;
+- aucune information d'identification de test n'a été écrite dans le dépôt.
 
 ---
 
-## 16. Known Limitations and Residual Risks
+## 15. Revue de sécurité avant versionnement
 
-### 16.1 Local-Only Security Model
+Les contrôles de publication suivants ont été vérifiés :
 
-The API does not implement authentication, authorization, rate limiting, TLS termination, or public-network hardening. It must remain bound to `127.0.0.1` until those controls are designed.
+- `.env` et ses variantes d'environnement sont ignorés ;
+- `.env.example` ne contient aucune information d'identification réelle ;
+- les environnements virtuels et caches Python sont ignorés ;
+- les journaux sont ignorés ;
+- les jeux de données bruts, intermédiaires et traités restent exclus ;
+- les fichiers Parquet restent exclus ;
+- les modèles ML, fichiers `joblib` et pickle restent exclus ;
+- les caches locaux et artefacts binaires Power BI restent exclus ;
+- le SQL de provisionnement ne contient aucun mot de passe littéral ;
+- les empreintes de mots de passe PostgreSQL ne sont pas consignées ;
+- les DSN de test contiennent uniquement des valeurs factices explicites utilisées pour vérifier l'assainissement ;
+- Power BI ne fait pas partie de l'ensemble de modifications du backend ;
+- le holdout ML verrouillé n'est ni consulté ni publié.
 
-### 16.2 DSN Target Validation
+---
 
-The application enforces the exact PostgreSQL username but does not currently require a specific host, port, or database name in code. Operational commands and documentation use the validated local target.
+## 16. Limites connues et risques résiduels
 
-### 16.3 Ordinary PostgreSQL Views
+### 16.1 Modèle de sécurité local uniquement
 
-The seven analytical views are ordinary views, not materialized views. Their underlying aggregations may be recalculated for each request. The five-second statement timeout protects the service, but formal load and concurrency testing has not been performed.
+L'API n'implémente ni authentification, ni autorisation, ni limitation de débit, ni terminaison TLS, ni durcissement pour un réseau public. Elle doit rester à l'écoute sur `127.0.0.1` jusqu'à la conception de ces contrôles.
+
+### 16.2 Validation de la cible du DSN
+
+L'application impose le nom d'utilisateur PostgreSQL exact, mais n'exige actuellement dans le code aucun hôte, port ou nom de base de données précis. Les commandes opérationnelles et la documentation utilisent la cible locale validée.
+
+### 16.3 Vues PostgreSQL ordinaires
+
+Les sept vues analytiques sont des vues ordinaires, non matérialisées. Leurs agrégations sous-jacentes peuvent être recalculées à chaque requête. Le délai d'instruction de cinq secondes protège le service, mais aucun test formel de charge et de concurrence n'a été réalisé.
 
 ### 16.4 Pagination
 
-Page size is bounded, but offset has no maximum and responses do not include a total row count. Keyset pagination may be preferable if volumes grow.
+La taille de page est bornée, mais le décalage n'a pas de maximum et les réponses ne comprennent pas le nombre total de lignes. Une pagination par curseur pourrait être préférable si les volumes augmentent.
 
-### 16.5 Monthly Filters
+### 16.5 Filtres mensuels
 
-Temporal resources accept any valid date. Callers should use month-start dates matching the view grains. The API does not currently enforce day `1`.
+Les ressources temporelles acceptent toute date valide. Les appelants doivent utiliser des dates de début de mois correspondant à la granularité des vues. L'API n'impose actuellement pas le jour `1`.
 
-### 16.6 Integration Automation
+### 16.6 Automatisation de l'intégration
 
-The checked-in integration test validates connectivity through `SELECT 1`. Identity, timeout, ACL, view, and API/SQL comparisons were validated through separate controlled procedures rather than one permanent connected test suite.
+Le test d'intégration versionné valide la connectivité avec `SELECT 1`. L'identité, les délais, les ACL, les vues et les comparaisons API/SQL ont été validés au moyen de procédures contrôlées distinctes plutôt que par une suite permanente de tests connectés.
 
-### 16.7 No Production SLA
+### 16.7 Aucun SLA de production
 
-Successful local tests do not establish a production latency, availability, concurrency, or recovery objective.
-
----
-
-## 17. Recommendations for Future Phases
-
-### Before Public Deployment
-
-1. Add authentication and explicit authorization.
-2. Add trusted-host validation and TLS through an approved deployment layer.
-3. Define rate limits and request budgets.
-4. Restrict or disable interactive API documentation in production where appropriate.
-5. Pin the allowed database host, port, and name if the deployment topology is fixed.
-6. Add load, concurrency, pool-exhaustion, and timeout tests.
-7. Add production-grade metrics, tracing, and alerting without logging sensitive data.
-
-### Analytics Evolution
-
-1. Decide whether monthly filters must require the first day of a month.
-2. Evaluate keyset pagination for sellers.
-3. Consider total-count metadata only if its query cost is acceptable.
-4. Measure view execution plans before proposing indexes or materialization.
-5. Keep KPI definitions in SQL rather than duplicating them in routes.
-
-### Experimental ML API
-
-Any future ML scope requires a separate approved design. It must not:
-
-- present uncalibrated scores as probabilities;
-- claim production readiness;
-- reopen or reevaluate the final holdout;
-- trigger automated business alerts;
-- modify frozen historical artifacts;
-- load a model or perform scoring without explicit authorization.
+La réussite des tests locaux n'établit aucun objectif de latence, disponibilité, concurrence ou reprise en production.
 
 ---
 
-## 18. Local Operation
+## 17. Recommandations pour les phases futures
 
-Install only the dedicated backend requirements in the intended virtual environment:
+### Avant un déploiement public
+
+1. Ajouter une authentification et une autorisation explicite.
+2. Ajouter une validation des hôtes de confiance et TLS au moyen d'une couche de déploiement approuvée.
+3. Définir des limites de débit et des budgets de requêtes.
+4. Restreindre ou désactiver la documentation interactive de l'API en production lorsque cela convient.
+5. Fixer l'hôte, le port et le nom de base de données autorisés si la topologie de déploiement est stable.
+6. Ajouter des tests de charge, de concurrence, d'épuisement du pool et de dépassement de délai.
+7. Ajouter des métriques, un traçage et des alertes adaptés à la production sans journaliser de données sensibles.
+
+### Évolution Analytics
+
+1. Décider si les filtres mensuels doivent exiger le premier jour d'un mois.
+2. Évaluer la pagination par curseur pour les vendeurs.
+3. Envisager les métadonnées de nombre total uniquement si le coût de leur requête est acceptable.
+4. Mesurer les plans d'exécution des vues avant de proposer des index ou une matérialisation.
+5. Conserver les définitions des KPI dans SQL plutôt que de les dupliquer dans les routes.
+
+### API ML expérimentale
+
+Tout futur périmètre ML exige une conception distincte et approuvée. Il ne doit pas :
+
+- présenter des scores non calibrés comme des probabilités ;
+- revendiquer une préparation à la production ;
+- rouvrir ou réévaluer le holdout final ;
+- déclencher des alertes métier automatisées ;
+- modifier les artefacts historiques figés ;
+- charger un modèle ou calculer un score sans autorisation explicite.
+
+---
+
+## 18. Exécution locale
+
+Installer uniquement les dépendances dédiées au backend dans l'environnement virtuel prévu :
 
 ```powershell
 python -m pip install -r requirements-api.txt
 ```
 
-Configure the dedicated API connection locally without committing or printing its secret, then start on loopback:
+Configurer localement la connexion dédiée de l'API sans valider ni afficher son secret, puis démarrer sur l'interface de bouclage :
 
 ```powershell
 python -m uvicorn src.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Local URLs:
+URL locales :
 
-- Liveness: `http://127.0.0.1:8000/api/v1/health/live`
-- Readiness: `http://127.0.0.1:8000/api/v1/health/ready`
-- OpenAPI UI: `http://127.0.0.1:8000/docs`
-- OpenAPI JSON: `http://127.0.0.1:8000/openapi.json`
+- Activité : `http://127.0.0.1:8000/api/v1/health/live`
+- Disponibilité : `http://127.0.0.1:8000/api/v1/health/ready`
+- Interface OpenAPI : `http://127.0.0.1:8000/docs`
+- JSON OpenAPI : `http://127.0.0.1:8000/openapi.json`
 
-The API must not use the ETL account `ecommerce_user` or an administrator role.
+L'API ne doit utiliser ni le compte ETL `ecommerce_user` ni un rôle administrateur.
 
 ---
 
-## 19. Git and Repository State
+## 19. État de Git et du dépôt
 
-The Phase 6 backend deliverables are intended to include:
+Les livrables du backend de la Phase 6 doivent comprendre :
 
-- `README.md` status updates;
-- `.env.example` without credentials;
+- les mises à jour d'état de `README.md` ;
+- `.env.example` sans informations d'identification ;
 - `requirements-api.txt`;
-- Phase 6 architecture, foundation, PostgreSQL, and validation reports;
-- `sql/provisioning/` scripts without secrets;
+- les rapports d'architecture, de fondation, PostgreSQL et de validation de la Phase 6 ;
+- les scripts `sql/provisioning/` sans secret ;
 - `src/api/`;
 - `tests/api/`.
 
-The pre-existing local modification to the Power BI `pages.json` file is unrelated and must remain outside the backend commit.
+La modification locale préexistante du fichier Power BI `pages.json` est sans rapport et doit rester en dehors du commit du backend.
 
-No dataset, model, holdout, `.env`, cache, log, or binary Power BI artifact belongs in the Phase 6 commit.
+Aucun jeu de données, modèle, holdout, fichier `.env`, cache, journal ou artefact Power BI binaire ne doit figurer dans le commit de la Phase 6.
 
 ---
 
-## 20. Final Decision
+## 20. Décision finale
 
-### Analytics API: GO
+### API Analytics : GO
 
-The Phase 6.3 Analytics API satisfies its local acceptance criteria:
+L'API Analytics de la Phase 6.3 satisfait ses critères d'acceptation locaux :
 
-- the application starts and shuts down cleanly;
-- liveness and readiness behave independently;
-- the dedicated role connects successfully;
-- the nine HTTP endpoints are validated;
-- the seven resources match samples from their SQL views;
-- negative parameters are rejected safely;
-- decimals, percentages, dates, and nulls retain their contracts;
-- PostgreSQL remains read-only;
-- no secret is committed;
-- Power BI, ETL, ML, and the final holdout remain protected.
+- l'application démarre et s'arrête proprement ;
+- l'activité et la disponibilité fonctionnent indépendamment ;
+- le rôle dédié se connecte avec succès ;
+- les neuf points de terminaison HTTP sont validés ;
+- les sept ressources correspondent aux échantillons de leurs vues SQL ;
+- les paramètres négatifs sont rejetés de manière sûre ;
+- les décimales, pourcentages, dates et valeurs nulles conservent leurs contrats ;
+- PostgreSQL reste en lecture seule ;
+- aucun secret n'est validé dans Git ;
+- Power BI, l'ETL, le ML et le holdout final restent protégés.
 
-### Production Deployment: NOT AUTHORIZED
+### Déploiement en production : NON AUTORISÉ
 
-The GO decision applies only to the completed local Analytics API phase. It is not a production-readiness decision and does not authorize public exposure.
+La décision GO s'applique uniquement à la phase locale achevée de l'API Analytics. Elle ne constitue pas une décision de préparation à la production et n'autorise aucune exposition publique.
 
-### Experimental ML API: NOT IMPLEMENTED
+### API ML expérimentale : NON IMPLÉMENTÉE
 
-No ML API endpoint, model loading, scoring, probability, or automated intervention is part of this delivery. That scope remains planned and requires separate approval.
+Aucun point de terminaison d'API ML, chargement de modèle, calcul de score, probabilité ou intervention automatisée ne fait partie de cette livraison. Ce périmètre reste planifié et exige une approbation distincte.
