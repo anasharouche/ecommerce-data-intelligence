@@ -4,7 +4,7 @@
 
 This portfolio project turns the public Brazilian Olist e-commerce dataset into a documented data intelligence platform: raw CSV files are profiled, transformed into typed Parquet datasets, loaded into a PostgreSQL dimensional warehouse, exposed through validated SQL views, Power BI dashboards, and read-only FastAPI APIs, and used in an experimental delivery-delay modeling study.
 
-Phases 1 through 5 are complete and published. Phase 6.1 architecture and Phase 6.2 backend foundation are complete; the Phase 6.3 Analytics API is complete, validated, and published. The Phase 6.4 Historical ML Insights API is implemented and technically validated locally, but its local commit and GitHub publication are pending. The Machine Learning candidate did not demonstrate sufficient generalization and is **not ready for production**. The React interface, orchestration, monitoring, and public deployment remain future work; public deployment has not been validated.
+Phases 1 through 5 are complete and published. Phase 6.1 architecture, Phase 6.2 backend foundation, Phase 6.3 Analytics API, and Phase 6.4 Historical ML Insights API are complete and published. The clean committed-tree API reproduction, minimal Python 3.12.10 environment, and snapshot portability gates passed for Phase 6.4 Commit B. The Machine Learning candidate did not demonstrate sufficient generalization and is **not ready for production**. The React interface is planned but has not started; orchestration, monitoring, and public deployment remain future work, and public deployment has not been validated.
 
 ## Table of Contents
 
@@ -133,7 +133,7 @@ Important source-data characteristics include missing delivery timestamps, spars
 | Phase 6.1 | Backend Architecture | Completed | [Architecture report](docs/PHASE_6_1_BACKEND_ARCHITECTURE.md) |
 | Phase 6.2 | FastAPI Backend Foundation | Completed | [Foundation report](docs/PHASE_6_2_BACKEND_FOUNDATION.md) |
 | Phase 6.3 | Read-Only Analytics API | Completed, validated, and published | [Analytics API validation](docs/PHASE_6_3_API_VALIDATION.md) |
-| Phase 6.4 | Historical ML Insights API | Implemented and technically validated locally — publication pending | [ML Insights API report](docs/PHASE_6_4_ML_INSIGHTS_API.md) |
+| Phase 6.4 | Historical ML Insights API | Completed, validated, and published | [ML Insights API report](docs/PHASE_6_4_ML_INSIGHTS_API.md) |
 | Phase 7 | React Dashboard | Planned | — |
 | Phase 8 | Orchestration & Monitoring | Planned | — |
 
@@ -373,7 +373,7 @@ Phase 6.4 validation recorded the following distinct evidence; these are histori
 
 The earlier Phase 6.3 repository-level validation remains separate historical evidence: **114 passed, 1 skipped, and 4 subtests passed in 14.74 seconds**. It must not be combined with the Phase 6.4 offline suite as one pytest run.
 
-Phase 6.4 is implemented and technically validated locally. Its French technical documentation and global documentation harmonization are complete, but its local commit, clean-checkout reproduction, minimal API-environment validation, and GitHub publication remain pending. Public deployment has not been validated.
+Phase 6.4 is complete and published through documentation commit `d361544b9cce790571a58952bd94de56f24a1373` and Historical ML Insights API commit `6d4944f03b915cd93dc6e2b2a8c09f48b44e33c4`. Clean committed-tree reproduction, the minimal Python 3.12.10 API environment, and snapshot portability passed against Commit B: 303 offline API tests passed, one expected PostgreSQL integration test was skipped, and the separate historical PostgreSQL integration test had passed. No tests were rerun for this status-only documentation update. Public deployment has not been validated.
 
 See the [Phase 6.3 Analytics API validation report](docs/PHASE_6_3_API_VALIDATION.md) and the [Phase 6.4 Historical ML Insights API report](docs/PHASE_6_4_ML_INSIGHTS_API.md).
 
@@ -609,7 +609,7 @@ After the Historical ML Insights integration, the Phase 6.4 offline API suite re
 | Phase 6.1 — Backend Architecture | Completed | Approved modular, read-only backend design and security boundaries |
 | Phase 6.2 — Backend Foundation | Completed | FastAPI factory, configuration, lifecycle, health, errors, CORS, logging, and bounded database pool |
 | Phase 6.3 — Analytics API | Completed, validated, and published | Nine read-only Health and Analytics endpoints backed by seven validated views |
-| Phase 6.4 — Historical ML Insights API | Implemented and technically validated locally — publication pending | Four read-only endpoints publishing a frozen historical JSON snapshot without inference |
+| Phase 6.4 — Historical ML Insights API | Completed, validated, and published | Four read-only endpoints publishing a frozen historical JSON snapshot without inference |
 | Phase 7 — React Dashboard | Planned | Web-based analytical experience |
 | Phase 8 — Orchestration & Monitoring | Planned | Data orchestration, quality controls, and drift monitoring |
 

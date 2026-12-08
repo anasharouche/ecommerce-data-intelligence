@@ -712,9 +712,9 @@ Ces références documentent la chaîne de conservation historique. L'API à l'e
 
 ### 16.3 Limites de publication
 
-- Aucun environnement minimal neuf de dépendances n'a été validé.
-- Aucune reproduction depuis une extraction propre ou une archive n'a été validée.
-- L'implémentation de la Phase 6.4 est techniquement validée localement, mais elle n'a pas encore fait l'objet d'un commit local ni d'une publication GitHub.
+- Un environnement API minimal Python 3.12.10 a été validé depuis l'arbre propre du commit `6d4944f03b915cd93dc6e2b2a8c09f48b44e33c4` : 303 tests API hors ligne ont réussi et le test d'intégration PostgreSQL à activation explicite a été ignoré comme prévu.
+- La reproduction depuis une archive propre et la portabilité du snapshot ont été validées pour ce même commit, sans dépendance au dépôt de travail, à un fichier `.env`, aux jeux de données, aux modèles entraînés ou au holdout final.
+- La documentation a été publiée par le commit `d361544b9cce790571a58952bd94de56f24a1373` et l'implémentation de la Phase 6.4 par le commit `6d4944f03b915cd93dc6e2b2a8c09f48b44e33c4`. Aucun test n'a été réexécuté pour la présente mise à jour de statut postérieure à cette validation.
 - La sécurité du déploiement public, l'authentification, l'autorisation, la terminaison TLS, la limitation de débit, l'observabilité et les SLA opérationnels n'ont pas été validés.
 
 ## 17. Utilisation locale
@@ -921,10 +921,12 @@ Ce n'est pas une API ML opérationnelle et elle ne modifie pas les décisions sc
 |---|---|
 | Documentation technique en français | Terminée |
 | Harmonisation documentaire globale | Terminée et validée |
-| Commit local de publication | En attente |
-| Validation depuis une extraction propre | En attente |
-| Validation en environnement minimal | En attente |
-| Publication GitHub | En attente |
+| Commit documentaire | Terminé et publié : `d361544b9cce790571a58952bd94de56f24a1373` |
+| Commit Historical ML Insights API | Terminé et publié : `6d4944f03b915cd93dc6e2b2a8c09f48b44e33c4` |
+| Validation depuis une extraction propre | PASS sur le commit de l'API |
+| Validation en environnement minimal | PASS avec Python 3.12.10 ; 303 tests réussis et 1 skip PostgreSQL attendu |
+| Portabilité du snapshot | PASS |
+| Publication GitHub | Terminée sur `main` |
 | Déploiement public | Non validé |
 
-La Phase 6.4 ne doit pas être décrite comme publiée ou entièrement clôturée tant qu'un commit autorisé, la vérification d'une publication propre et un push autorisé ne sont pas achevés.
+La Phase 6.4 est terminée et publiée. Cette clôture concerne le backend local en lecture seule et ne constitue ni une validation du déploiement public ni une modification des décisions scientifiques de la Phase 5.
