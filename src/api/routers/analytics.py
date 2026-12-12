@@ -18,6 +18,7 @@ from src.api.schemas.analytics import (
     SellerSort,
     SortOrder,
 )
+from src.api.schemas.errors import ErrorResponse
 from src.api.services.analytics import AnalyticsService
 
 
@@ -40,8 +41,26 @@ PageOffset = Annotated[
     Query(ge=0, description="Number of rows to skip"),
 ]
 
+_ANALYTICS_UNAVAILABLE_RESPONSE = {
+    503: {
+        "model": ErrorResponse,
+        "description": "Analytics data is temporarily unavailable",
+    }
+}
+_ANALYTICS_QUERY_RESPONSES = {
+    422: {
+        "model": ErrorResponse,
+        "description": "Request validation failed",
+    },
+    **_ANALYTICS_UNAVAILABLE_RESPONSE,
+}
 
-@router.get("/overview", response_model=OverviewResponse)
+
+@router.get(
+    "/overview",
+    response_model=OverviewResponse,
+    responses=_ANALYTICS_UNAVAILABLE_RESPONSE,
+)
 def overview(
     service: AnalyticsService = Depends(get_analytics_service),
 ) -> OverviewResponse:
@@ -50,7 +69,11 @@ def overview(
     return service.overview()
 
 
-@router.get("/sales/monthly", response_model=MonthlySalesResponse)
+@router.get(
+    "/sales/monthly",
+    response_model=MonthlySalesResponse,
+    responses=_ANALYTICS_QUERY_RESPONSES,
+)
 def monthly_sales(
     start_date: StartDate = None,
     end_date: EndDate = None,
@@ -61,7 +84,11 @@ def monthly_sales(
     return service.monthly_sales(start_date=start_date, end_date=end_date)
 
 
-@router.get("/categories", response_model=CategorySalesResponse)
+@router.get(
+    "/categories",
+    response_model=CategorySalesResponse,
+    responses=_ANALYTICS_QUERY_RESPONSES,
+)
 def categories(
     limit: PageLimit = 20,
     offset: PageOffset = 0,
@@ -79,7 +106,11 @@ def categories(
     )
 
 
-@router.get("/sellers", response_model=SellerPerformanceResponse)
+@router.get(
+    "/sellers",
+    response_model=SellerPerformanceResponse,
+    responses=_ANALYTICS_QUERY_RESPONSES,
+)
 def sellers(
     limit: PageLimit = 20,
     offset: PageOffset = 0,
@@ -97,7 +128,11 @@ def sellers(
     )
 
 
-@router.get("/delivery/monthly", response_model=DeliveryPerformanceResponse)
+@router.get(
+    "/delivery/monthly",
+    response_model=DeliveryPerformanceResponse,
+    responses=_ANALYTICS_QUERY_RESPONSES,
+)
 def monthly_delivery(
     start_date: StartDate = None,
     end_date: EndDate = None,
@@ -108,7 +143,11 @@ def monthly_delivery(
     return service.monthly_delivery(start_date=start_date, end_date=end_date)
 
 
-@router.get("/reviews/monthly", response_model=CustomerSatisfactionResponse)
+@router.get(
+    "/reviews/monthly",
+    response_model=CustomerSatisfactionResponse,
+    responses=_ANALYTICS_QUERY_RESPONSES,
+)
 def monthly_reviews(
     start_date: StartDate = None,
     end_date: EndDate = None,
@@ -122,6 +161,7 @@ def monthly_reviews(
 @router.get(
     "/delivery-satisfaction",
     response_model=DeliverySatisfactionResponse,
+    responses=_ANALYTICS_UNAVAILABLE_RESPONSE,
 )
 def delivery_satisfaction(
     service: AnalyticsService = Depends(get_analytics_service),
