@@ -1,0 +1,281 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --background: #f8fafc;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #eff6ff;
+  --secondary-foreground: #1e3a8a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #dbeafe;
+  --accent-foreground: #1e3a8a;
+  --destructive: #dc2626;
+  --border: #e2e8f0;
+  --border-interactive: #64748b;
+  --input: #cbd5e1;
+  --ring: #2563eb;
+  --disabled-surface: #f1f5f9;
+  --disabled-foreground: #64748b;
+  --success: #dcfce7;
+  --success-foreground: #166534;
+  --warning: #fef3c7;
+  --warning-foreground: #92400e;
+  --error: #fee2e2;
+  --error-foreground: #991b1b;
+  --info: #dbeafe;
+  --info-foreground: #1e40af;
+  --radius: 0.5rem;
+  --radius-card: 0.75rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06);
+  --shadow-md: 0 8px 24px rgb(15 23 42 / 0.08);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0b1120;
+  --surface: #111827;
+  --surface-raised: #1e293b;
+  --foreground: #f1f5f9;
+  --card: #111827;
+  --card-foreground: #f1f5f9;
+  --popover: #1e293b;
+  --popover-foreground: #f1f5f9;
+  --primary: #60a5fa;
+  --primary-foreground: #0b1120;
+  --secondary: #1e293b;
+  --secondary-foreground: #dbeafe;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --accent: #1e3a8a;
+  --accent-foreground: #dbeafe;
+  --destructive: #f87171;
+  --border: #263449;
+  --border-interactive: #64748b;
+  --input: #475569;
+  --ring: #60a5fa;
+  --disabled-surface: #1e293b;
+  --disabled-foreground: #94a3b8;
+  --success: #14532d;
+  --success-foreground: #bbf7d0;
+  --warning: #451a03;
+  --warning-foreground: #fde68a;
+  --error: #7f1d1d;
+  --error-foreground: #fecaca;
+  --info: #1e3a8a;
+  --info-foreground: #bfdbfe;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.25);
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 0.3);
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    border-color: var(--border);
+  }
+
+  html {
+    min-width: min(20rem, 100%);
+    background: var(--background);
+  }
+
+  body {
+    min-width: min(20rem, 100%);
+    min-height: 100vh;
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  a,
+  [role='button'] {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  #main-content:focus-visible {
+    outline: none;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 0.5rem;
+  left: 0.5rem;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  padding: 0;
+  border: 0;
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  width: auto;
+  height: auto;
+  overflow: visible;
+  padding: 0.75rem 1rem;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-raised {
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-sm);
+}
+
+.app-grid {
+  display: grid;
+  min-height: 100vh;
+  grid-template-columns: 16.5rem minmax(0, 1fr);
+  transition: grid-template-columns 180ms ease;
+}
+
+.app-grid[data-collapsed='true'] {
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+}
+
+.app-grid[data-collapsed='true'] .desktop-sidebar .sidebar-label,
+.app-grid[data-collapsed='true'] .desktop-sidebar .brand-long {
+  display: none;
+}
+
+.app-main {
+  min-width: 0;
+}
+
+.page-container {
+  width: 100%;
+  max-width: 100rem;
+  margin-inline: auto;
+  padding: 1.5rem;
+}
+
+.desktop-sidebar {
+  display: flex;
+}
+
+.mobile-menu-trigger {
+  display: none;
+}
+
+@media (min-width: 48.0625rem) and (max-width: 74.999rem) {
+  .app-grid,
+  .app-grid[data-collapsed='false'] {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+
+  .desktop-sidebar .sidebar-label,
+  .desktop-sidebar .brand-long {
+    display: none;
+  }
+}
+
+@media (max-width: 48rem) {
+  .app-grid,
+  .app-grid[data-collapsed='true'],
+  .app-grid[data-collapsed='false'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .desktop-sidebar,
+  .desktop-collapse-trigger {
+    display: none;
+  }
+
+  .mobile-menu-trigger {
+    display: inline-flex;
+  }
+
+  .page-container {
+    padding: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

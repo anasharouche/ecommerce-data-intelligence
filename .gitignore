@@ -50,3 +50,15 @@ Thumbs.db
 **/*.pbix
 **/*.pbit
 **/*.pbix.bak
+
+# Frontend local dependencies, build output and runtime state
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/.vite/
+frontend/playwright-report/
+frontend/test-results/
+frontend/*.tsbuildinfo
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
