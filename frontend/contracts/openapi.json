@@ -1,0 +1,2904 @@
+{
+  "components": {
+    "schemas": {
+      "AnalyticsMeta": {
+        "additionalProperties": false,
+        "properties": {
+          "decimal_serialization": {
+            "const": "string",
+            "default": "string",
+            "title": "Decimal Serialization",
+            "type": "string"
+          },
+          "percentage_scale": {
+            "const": "0-100",
+            "default": "0-100",
+            "title": "Percentage Scale",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "all_time",
+              "filtered_period"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope"
+        ],
+        "title": "AnalyticsMeta",
+        "type": "object"
+      },
+      "AnalyticsResponse_GlobalKpis_AnalyticsMeta_": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/GlobalKpis"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AnalyticsMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "AnalyticsResponse[GlobalKpis, AnalyticsMeta]",
+        "type": "object"
+      },
+      "AnalyticsResponse_list_CategorySales__PaginationMeta_": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CategorySales"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "AnalyticsResponse[list[CategorySales], PaginationMeta]",
+        "type": "object"
+      },
+      "AnalyticsResponse_list_CustomerSatisfaction__PeriodMeta_": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerSatisfaction"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PeriodMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "AnalyticsResponse[list[CustomerSatisfaction], PeriodMeta]",
+        "type": "object"
+      },
+      "AnalyticsResponse_list_DeliveryPerformance__PeriodMeta_": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DeliveryPerformance"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PeriodMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "AnalyticsResponse[list[DeliveryPerformance], PeriodMeta]",
+        "type": "object"
+      },
+      "AnalyticsResponse_list_DeliverySatisfaction__AnalyticsMeta_": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DeliverySatisfaction"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AnalyticsMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "AnalyticsResponse[list[DeliverySatisfaction], AnalyticsMeta]",
+        "type": "object"
+      },
+      "AnalyticsResponse_list_MonthlySales__PeriodMeta_": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/MonthlySales"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PeriodMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "AnalyticsResponse[list[MonthlySales], PeriodMeta]",
+        "type": "object"
+      },
+      "AnalyticsResponse_list_SellerPerformance__PaginationMeta_": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SellerPerformance"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "AnalyticsResponse[list[SellerPerformance], PaginationMeta]",
+        "type": "object"
+      },
+      "AuthoritativeSource": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "minLength": 1,
+            "title": "Path",
+            "type": "string"
+          },
+          "references": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "References",
+            "type": "array"
+          }
+        },
+        "required": [
+          "path",
+          "references"
+        ],
+        "title": "AuthoritativeSource",
+        "type": "object"
+      },
+      "CategorySales": {
+        "additionalProperties": false,
+        "properties": {
+          "avg_item_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exact BRL amount as a string",
+            "title": "Avg Item Price"
+          },
+          "category_name": {
+            "title": "Category Name",
+            "type": "string"
+          },
+          "distinct_products": {
+            "title": "Distinct Products",
+            "type": "integer"
+          },
+          "freight_revenue": {
+            "description": "Exact BRL amount as a string",
+            "title": "Freight Revenue",
+            "type": "string"
+          },
+          "items_sold": {
+            "title": "Items Sold",
+            "type": "integer"
+          },
+          "product_revenue": {
+            "description": "Exact BRL amount as a string",
+            "title": "Product Revenue",
+            "type": "string"
+          },
+          "sales_rank": {
+            "title": "Sales Rank",
+            "type": "integer"
+          },
+          "sales_share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentage points on the 0-100 scale",
+            "title": "Sales Share Pct"
+          },
+          "total_orders": {
+            "title": "Total Orders",
+            "type": "integer"
+          },
+          "total_sales": {
+            "description": "Exact BRL amount as a string",
+            "title": "Total Sales",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category_name",
+          "items_sold",
+          "total_orders",
+          "distinct_products",
+          "product_revenue",
+          "freight_revenue",
+          "total_sales",
+          "avg_item_price",
+          "sales_share_pct",
+          "sales_rank"
+        ],
+        "title": "CategorySales",
+        "type": "object"
+      },
+      "CategorySort": {
+        "enum": [
+          "total_sales",
+          "items_sold",
+          "total_orders",
+          "avg_item_price",
+          "sales_rank",
+          "category_name"
+        ],
+        "title": "CategorySort",
+        "type": "string"
+      },
+      "ClassMeaning": {
+        "additionalProperties": false,
+        "properties": {
+          "meaning": {
+            "minLength": 1,
+            "title": "Meaning",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "meaning"
+        ],
+        "title": "ClassMeaning",
+        "type": "object"
+      },
+      "CustomerSatisfaction": {
+        "additionalProperties": false,
+        "properties": {
+          "avg_response_days": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exact decimal days as a string",
+            "title": "Avg Response Days"
+          },
+          "avg_review_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exact decimal score as a string",
+            "title": "Avg Review Score"
+          },
+          "dissatisfaction_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentage points on the 0-100 scale",
+            "title": "Dissatisfaction Rate"
+          },
+          "message_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentage points on the 0-100 scale",
+            "title": "Message Rate"
+          },
+          "negative_reviews": {
+            "title": "Negative Reviews",
+            "type": "integer"
+          },
+          "neutral_reviews": {
+            "title": "Neutral Reviews",
+            "type": "integer"
+          },
+          "positive_reviews": {
+            "title": "Positive Reviews",
+            "type": "integer"
+          },
+          "review_month": {
+            "format": "date",
+            "title": "Review Month",
+            "type": "string"
+          },
+          "reviewed_orders": {
+            "title": "Reviewed Orders",
+            "type": "integer"
+          },
+          "reviews_for_delayed_orders": {
+            "title": "Reviews For Delayed Orders",
+            "type": "integer"
+          },
+          "reviews_for_on_time_orders": {
+            "title": "Reviews For On Time Orders",
+            "type": "integer"
+          },
+          "reviews_with_message": {
+            "title": "Reviews With Message",
+            "type": "integer"
+          },
+          "satisfaction_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentage points on the 0-100 scale",
+            "title": "Satisfaction Rate"
+          },
+          "total_reviews": {
+            "title": "Total Reviews",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "review_month",
+          "total_reviews",
+          "reviewed_orders",
+          "positive_reviews",
+          "negative_reviews",
+          "neutral_reviews",
+          "avg_review_score",
+          "avg_response_days",
+          "reviews_with_message",
+          "reviews_for_delayed_orders",
+          "reviews_for_on_time_orders",
+          "satisfaction_rate",
+          "dissatisfaction_rate",
+          "message_rate"
+        ],
+        "title": "CustomerSatisfaction",
+        "type": "object"
+      },
+      "DeliveryPerformance": {
+        "additionalProperties": false,
+        "properties": {
+          "avg_delivery_days": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exact decimal days as a string",
+            "title": "Avg Delivery Days"
+          },
+          "avg_delivery_delay_days": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exact decimal days as a string",
+            "title": "Avg Delivery Delay Days"
+          },
+          "delay_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentage points on the 0-100 scale",
+            "title": "Delay Rate"
+          },
+          "delayed_orders": {
+            "title": "Delayed Orders",
+            "type": "integer"
+          },
+          "delivered_orders": {
+            "title": "Delivered Orders",
+            "type": "integer"
+          },
+          "evaluated_orders": {
+            "title": "Evaluated Orders",
+            "type": "integer"
+          },
+          "on_time_orders": {
+            "title": "On Time Orders",
+            "type": "integer"
+          },
+          "on_time_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentage points on the 0-100 scale",
+            "title": "On Time Rate"
+          },
+          "purchase_month": {
+            "format": "date",
+            "title": "Purchase Month",
+            "type": "string"
+          },
+          "total_orders": {
+            "title": "Total Orders",
+            "type": "integer"
+          },
+          "unknown_delivery_status": {
+            "title": "Unknown Delivery Status",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "purchase_month",
+          "total_orders",
+          "delivered_orders",
+          "evaluated_orders",
+          "delayed_orders",
+          "on_time_orders",
+          "unknown_delivery_status",
+          "delay_rate",
+          "on_time_rate",
+          "avg_delivery_days",
+          "avg_delivery_delay_days"
+        ],
+        "title": "DeliveryPerformance",
+        "type": "object"
+      },
+      "DeliverySatisfaction": {
+        "additionalProperties": false,
+        "properties": {
+          "avg_review_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exact decimal score as a string",
+            "title": "Avg Review Score"
+          },
+          "delivery_status": {
+            "enum": [
+              "delayed",
+              "on_time",
+              "unknown"
+            ],
+            "title": "Delivery Status",
+            "type": "string"
+          },
+          "dissatisfaction_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentage points on the 0-100 scale",
+            "title": "Dissatisfaction Rate"
+          },
+          "negative_reviews": {
+            "title": "Negative Reviews",
+            "type": "integer"
+          },
+          "positive_reviews": {
+            "title": "Positive Reviews",
+            "type": "integer"
+          },
+          "reviewed_orders": {
+            "title": "Reviewed Orders",
+            "type": "integer"
+          },
+          "satisfaction_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentage points on the 0-100 scale",
+            "title": "Satisfaction Rate"
+          },
+          "total_reviews": {
+            "title": "Total Reviews",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "delivery_status",
+          "total_reviews",
+          "reviewed_orders",
+          "avg_review_score",
+          "positive_reviews",
+          "negative_reviews",
+          "satisfaction_rate",
+          "dissatisfaction_rate"
+        ],
+        "title": "DeliverySatisfaction",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "additionalProperties": false,
+        "description": "Public error payload.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "request_id"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "ErrorDetail": {
+        "additionalProperties": false,
+        "description": "Sanitized validation detail without submitted values.",
+        "properties": {
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location",
+          "type"
+        ],
+        "title": "ErrorDetail",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "additionalProperties": false,
+        "description": "Top-level error envelope.",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "EvaluationPeriod": {
+        "additionalProperties": false,
+        "properties": {
+          "end_exclusive": {
+            "format": "date",
+            "title": "End Exclusive",
+            "type": "string"
+          },
+          "months": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Months",
+            "type": "array"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end_exclusive",
+          "months"
+        ],
+        "title": "EvaluationPeriod",
+        "type": "object"
+      },
+      "EvaluationPopulation": {
+        "additionalProperties": false,
+        "properties": {
+          "delayed_orders": {
+            "minimum": 0.0,
+            "title": "Delayed Orders",
+            "type": "integer"
+          },
+          "on_time_orders": {
+            "minimum": 0.0,
+            "title": "On Time Orders",
+            "type": "integer"
+          },
+          "prevalence": {
+            "description": "Numeric fraction on the 0-1 scale",
+            "ge": 0.0,
+            "le": 1.0,
+            "title": "Prevalence",
+            "type": "number"
+          },
+          "total_orders": {
+            "exclusiveMinimum": 0.0,
+            "title": "Total Orders",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_orders",
+          "delayed_orders",
+          "on_time_orders",
+          "prevalence"
+        ],
+        "title": "EvaluationPopulation",
+        "type": "object"
+      },
+      "FeatureContract": {
+        "additionalProperties": false,
+        "properties": {
+          "availability_scope": {
+            "const": "Available or computable at order creation under the documented historical assumptions; operational availability has not been validated.",
+            "title": "Availability Scope",
+            "type": "string"
+          },
+          "feature_count": {
+            "const": 9,
+            "title": "Feature Count",
+            "type": "integer"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/HistoricalFeature"
+            },
+            "maxItems": 9,
+            "minItems": 9,
+            "title": "Features",
+            "type": "array"
+          },
+          "grain": {
+            "const": "one_order",
+            "title": "Grain",
+            "type": "string"
+          },
+          "version": {
+            "const": "strict_v1.0.0",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "grain",
+          "feature_count",
+          "availability_scope",
+          "features"
+        ],
+        "title": "FeatureContract",
+        "type": "object"
+      },
+      "FinalTrainingPopulation": {
+        "additionalProperties": false,
+        "properties": {
+          "delayed_orders": {
+            "minimum": 0.0,
+            "title": "Delayed Orders",
+            "type": "integer"
+          },
+          "label_cutoff_exclusive": {
+            "format": "date",
+            "title": "Label Cutoff Exclusive",
+            "type": "string"
+          },
+          "label_maturity_rule": {
+            "const": "Purchase and delivery label were both observed before the cutoff.",
+            "title": "Label Maturity Rule",
+            "type": "string"
+          },
+          "purchase_cutoff_exclusive": {
+            "format": "date",
+            "title": "Purchase Cutoff Exclusive",
+            "type": "string"
+          },
+          "total_orders": {
+            "exclusiveMinimum": 0.0,
+            "title": "Total Orders",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_orders",
+          "delayed_orders",
+          "purchase_cutoff_exclusive",
+          "label_cutoff_exclusive",
+          "label_maturity_rule"
+        ],
+        "title": "FinalTrainingPopulation",
+        "type": "object"
+      },
+      "GlobalKpis": {
+        "additionalProperties": false,
+        "properties": {
+          "avg_delivery_days": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exact decimal days as a string",
+            "title": "Avg Delivery Days"
+          },
+          "avg_order_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exact BRL amount as a string",
+            "title": "Avg Order Value"
+          },
+          "avg_review_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exact decimal score as a string",
+            "title": "Avg Review Score"
+          },
+          "delay_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentage points on the 0-100 scale",
+            "title": "Delay Rate"
+          },
+          "delayed_orders": {
+            "title": "Delayed Orders",
+            "type": "integer"
+          },
+          "delivered_orders": {
+            "title": "Delivered Orders",
+            "type": "integer"
+          },
+          "orders_with_items": {
+            "title": "Orders With Items",
+            "type": "integer"
+          },
+          "satisfaction_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentage points on the 0-100 scale",
+            "title": "Satisfaction Rate"
+          },
+          "total_freight": {
+            "description": "Exact BRL amount as a string",
+            "title": "Total Freight",
+            "type": "string"
+          },
+          "total_orders": {
+            "title": "Total Orders",
+            "type": "integer"
+          },
+          "total_payments": {
+            "description": "Exact BRL amount as a string",
+            "title": "Total Payments",
+            "type": "string"
+          },
+          "total_product_revenue": {
+            "description": "Exact BRL amount as a string",
+            "title": "Total Product Revenue",
+            "type": "string"
+          },
+          "total_reviews": {
+            "title": "Total Reviews",
+            "type": "integer"
+          },
+          "total_sales": {
+            "description": "Exact BRL amount as a string",
+            "title": "Total Sales",
+            "type": "string"
+          }
+        },
+        "required": [
+          "total_orders",
+          "delivered_orders",
+          "orders_with_items",
+          "total_sales",
+          "total_product_revenue",
+          "total_freight",
+          "avg_order_value",
+          "total_payments",
+          "delayed_orders",
+          "delay_rate",
+          "avg_delivery_days",
+          "total_reviews",
+          "avg_review_score",
+          "satisfaction_rate"
+        ],
+        "title": "GlobalKpis",
+        "type": "object"
+      },
+      "GlobalMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "average_precision": {
+            "description": "Numeric fraction on the 0-1 scale",
+            "ge": 0.0,
+            "le": 1.0,
+            "title": "Average Precision",
+            "type": "number"
+          },
+          "brier_score": {
+            "description": "Numeric fraction on the 0-1 scale",
+            "ge": 0.0,
+            "le": 1.0,
+            "title": "Brier Score",
+            "type": "number"
+          },
+          "ece": {
+            "description": "Numeric fraction on the 0-1 scale",
+            "ge": 0.0,
+            "le": 1.0,
+            "title": "Ece",
+            "type": "number"
+          },
+          "log_loss": {
+            "description": "Finite non-negative historical metric",
+            "ge": 0.0,
+            "title": "Log Loss",
+            "type": "number"
+          },
+          "roc_auc": {
+            "description": "Numeric fraction on the 0-1 scale",
+            "ge": 0.0,
+            "le": 1.0,
+            "title": "Roc Auc",
+            "type": "number"
+          }
+        },
+        "required": [
+          "average_precision",
+          "roc_auc",
+          "brier_score",
+          "log_loss",
+          "ece"
+        ],
+        "title": "GlobalMetrics",
+        "type": "object"
+      },
+      "GlobalTopTenPercent": {
+        "additionalProperties": false,
+        "properties": {
+          "aggregation": {
+            "const": "retrospective_monthly_selections_concatenated",
+            "title": "Aggregation",
+            "type": "string"
+          },
+          "alert_rate": {
+            "description": "Numeric fraction on the 0-1 scale",
+            "ge": 0.0,
+            "le": 1.0,
+            "title": "Alert Rate",
+            "type": "number"
+          },
+          "alerts": {
+            "minimum": 0.0,
+            "title": "Alerts",
+            "type": "integer"
+          },
+          "false_negatives": {
+            "minimum": 0.0,
+            "title": "False Negatives",
+            "type": "integer"
+          },
+          "false_positives": {
+            "minimum": 0.0,
+            "title": "False Positives",
+            "type": "integer"
+          },
+          "lift": {
+            "description": "Finite non-negative historical metric",
+            "ge": 0.0,
+            "title": "Lift",
+            "type": "number"
+          },
+          "precision": {
+            "description": "Numeric fraction on the 0-1 scale",
+            "ge": 0.0,
+            "le": 1.0,
+            "title": "Precision",
+            "type": "number"
+          },
+          "recall": {
+            "description": "Numeric fraction on the 0-1 scale",
+            "ge": 0.0,
+            "le": 1.0,
+            "title": "Recall",
+            "type": "number"
+          },
+          "true_positives": {
+            "minimum": 0.0,
+            "title": "True Positives",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "aggregation",
+          "alerts",
+          "alert_rate",
+          "true_positives",
+          "false_positives",
+          "false_negatives",
+          "precision",
+          "recall",
+          "lift"
+        ],
+        "title": "GlobalTopTenPercent",
+        "type": "object"
+      },
+      "HistoricalAlertPolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "capacity_fraction": {
+            "description": "Numeric fraction on the 0-1 scale",
+            "ge": 0.0,
+            "le": 1.0,
+            "title": "Capacity Fraction",
+            "type": "number"
+          },
+          "name": {
+            "const": "monthly_top_10_percent",
+            "title": "Name",
+            "type": "string"
+          },
+          "real_time_supported": {
+            "const": false,
+            "title": "Real Time Supported",
+            "type": "boolean"
+          },
+          "scope": {
+            "const": "retrospective_complete_monthly_batch",
+            "title": "Scope",
+            "type": "string"
+          },
+          "score_order": {
+            "const": "descending",
+            "title": "Score Order",
+            "type": "string"
+          },
+          "selection_count_rule": {
+            "const": "ceil(batch_size * 0.10)",
+            "title": "Selection Count Rule",
+            "type": "string"
+          },
+          "single_order_decision_supported": {
+            "const": false,
+            "title": "Single Order Decision Supported",
+            "type": "boolean"
+          },
+          "tie_breaker": {
+            "const": "order_id_ascending",
+            "title": "Tie Breaker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "capacity_fraction",
+          "scope",
+          "selection_count_rule",
+          "score_order",
+          "tie_breaker",
+          "single_order_decision_supported",
+          "real_time_supported"
+        ],
+        "title": "HistoricalAlertPolicy",
+        "type": "object"
+      },
+      "HistoricalCalibration": {
+        "additionalProperties": false,
+        "properties": {
+          "score_interpretation": {
+            "const": "ranking_score_only_not_a_reliable_probability",
+            "title": "Score Interpretation",
+            "type": "string"
+          },
+          "status": {
+            "const": "uncalibrated_raw",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "score_interpretation"
+        ],
+        "title": "HistoricalCalibration",
+        "type": "object"
+      },
+      "HistoricalFeature": {
+        "additionalProperties": false,
+        "properties": {
+          "dtype": {
+            "minLength": 1,
+            "title": "Dtype",
+            "type": "string"
+          },
+          "missing_value_policy": {
+            "minLength": 1,
+            "title": "Missing Value Policy",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "nullable": {
+            "title": "Nullable",
+            "type": "boolean"
+          },
+          "operational_availability_validated": {
+            "const": false,
+            "title": "Operational Availability Validated",
+            "type": "boolean"
+          },
+          "source_description": {
+            "minLength": 1,
+            "title": "Source Description",
+            "type": "string"
+          },
+          "theoretical_availability": {
+            "enum": [
+              "available_at_order_creation",
+              "deterministic_shipping_zip_prefix_lookup"
+            ],
+            "title": "Theoretical Availability",
+            "type": "string"
+          },
+          "transformation": {
+            "minLength": 1,
+            "title": "Transformation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "dtype",
+          "source_description",
+          "transformation",
+          "theoretical_availability",
+          "operational_availability_validated",
+          "nullable",
+          "missing_value_policy"
+        ],
+        "title": "HistoricalFeature",
+        "type": "object"
+      },
+      "HistoricalModel": {
+        "additionalProperties": false,
+        "properties": {
+          "algorithm": {
+            "const": "LogisticRegression",
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "configuration": {
+            "$ref": "#/components/schemas/ModelConfiguration"
+          },
+          "score_type": {
+            "const": "uncalibrated_raw_ranking_score",
+            "title": "Score Type",
+            "type": "string"
+          },
+          "version": {
+            "const": "strict_v1_logistic_top10_v1",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "algorithm",
+          "configuration",
+          "score_type"
+        ],
+        "title": "HistoricalModel",
+        "type": "object"
+      },
+      "HistoricalPopulations": {
+        "additionalProperties": false,
+        "properties": {
+          "final_training": {
+            "$ref": "#/components/schemas/FinalTrainingPopulation"
+          },
+          "supervised": {
+            "$ref": "#/components/schemas/SupervisedPopulation"
+          }
+        },
+        "required": [
+          "supervised",
+          "final_training"
+        ],
+        "title": "HistoricalPopulations",
+        "type": "object"
+      },
+      "HistoricalProvenance": {
+        "additionalProperties": false,
+        "properties": {
+          "authoritative_sources": {
+            "items": {
+              "$ref": "#/components/schemas/AuthoritativeSource"
+            },
+            "minItems": 1,
+            "title": "Authoritative Sources",
+            "type": "array"
+          },
+          "candidate_sha256": {
+            "const": "92e0d37821dc16c16063d7600ed6ee4488642c50e2496e139482ac83b45a6e48",
+            "title": "Candidate Sha256",
+            "type": "string"
+          },
+          "hash_verification_scope": {
+            "minLength": 1,
+            "title": "Hash Verification Scope",
+            "type": "string"
+          },
+          "phase_5_source_commit": {
+            "const": "fc4ebdd9a72ab196987de4fa693b4f262773a7b6",
+            "title": "Phase 5 Source Commit",
+            "type": "string"
+          },
+          "protocol_sha256": {
+            "const": "435bb744b9f8d2a409ca3889e2c44ec78ab995fb1689849643d20996998c8e22",
+            "title": "Protocol Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phase_5_source_commit",
+          "candidate_sha256",
+          "protocol_sha256",
+          "hash_verification_scope",
+          "authoritative_sources"
+        ],
+        "title": "HistoricalProvenance",
+        "type": "object"
+      },
+      "LivenessResponse": {
+        "additionalProperties": false,
+        "description": "Process-level health response.",
+        "properties": {
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "version"
+        ],
+        "title": "LivenessResponse",
+        "type": "object"
+      },
+      "MLEvaluationSummaryData": {
+        "additionalProperties": false,
+        "properties": {
+          "alert_policy": {
+            "$ref": "#/components/schemas/HistoricalAlertPolicy"
+          },
+          "global_metrics": {
+            "$ref": "#/components/schemas/GlobalMetrics"
+          },
+          "period": {
+            "$ref": "#/components/schemas/EvaluationPeriod"
+          },
+          "population": {
+            "$ref": "#/components/schemas/EvaluationPopulation"
+          },
+          "top_10_percent": {
+            "$ref": "#/components/schemas/GlobalTopTenPercent"
+          }
+        },
+        "required": [
+          "period",
+          "population",
+          "global_metrics",
+          "top_10_percent",
+          "alert_policy"
+        ],
+        "title": "MLEvaluationSummaryData",
+        "type": "object"
+      },
+      "MLEvaluationSummaryResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MLEvaluationSummaryData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/MLResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "MLEvaluationSummaryResponse",
+        "type": "object"
+      },
+      "MLGovernance": {
+        "additionalProperties": false,
+        "properties": {
+          "experimental_evaluation": {
+            "const": "GO",
+            "title": "Experimental Evaluation",
+            "type": "string"
+          },
+          "generalization": {
+            "const": "NO-GO",
+            "title": "Generalization",
+            "type": "string"
+          },
+          "holdout_locked": {
+            "const": true,
+            "title": "Holdout Locked",
+            "type": "boolean"
+          },
+          "inference_enabled": {
+            "const": false,
+            "title": "Inference Enabled",
+            "type": "boolean"
+          },
+          "operational_use_allowed": {
+            "const": false,
+            "title": "Operational Use Allowed",
+            "type": "boolean"
+          },
+          "production_readiness": {
+            "const": "NO-GO",
+            "title": "Production Readiness",
+            "type": "string"
+          }
+        },
+        "required": [
+          "experimental_evaluation",
+          "generalization",
+          "production_readiness",
+          "holdout_locked",
+          "inference_enabled",
+          "operational_use_allowed"
+        ],
+        "title": "MLGovernance",
+        "type": "object"
+      },
+      "MLLimitationsData": {
+        "additionalProperties": false,
+        "properties": {
+          "limitations": {
+            "items": {
+              "$ref": "#/components/schemas/PublicationNotice"
+            },
+            "minItems": 1,
+            "title": "Limitations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "limitations"
+        ],
+        "title": "MLLimitationsData",
+        "type": "object"
+      },
+      "MLLimitationsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MLLimitationsData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/MLResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "MLLimitationsResponse",
+        "type": "object"
+      },
+      "MLMetadataData": {
+        "additionalProperties": false,
+        "properties": {
+          "alert_policy": {
+            "$ref": "#/components/schemas/HistoricalAlertPolicy"
+          },
+          "calibration": {
+            "$ref": "#/components/schemas/HistoricalCalibration"
+          },
+          "feature_contract": {
+            "$ref": "#/components/schemas/FeatureContract"
+          },
+          "model": {
+            "$ref": "#/components/schemas/HistoricalModel"
+          },
+          "populations": {
+            "$ref": "#/components/schemas/HistoricalPopulations"
+          },
+          "prediction_objective": {
+            "$ref": "#/components/schemas/PredictionObjective"
+          }
+        },
+        "required": [
+          "model",
+          "prediction_objective",
+          "feature_contract",
+          "populations",
+          "alert_policy",
+          "calibration"
+        ],
+        "title": "MLMetadataData",
+        "type": "object"
+      },
+      "MLMetadataResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MLMetadataData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/MLResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "MLMetadataResponse",
+        "type": "object"
+      },
+      "MLMonthlyEvaluationResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/MonthlyEvaluation"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/MLMonthlyResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "MLMonthlyEvaluationResponse",
+        "type": "object"
+      },
+      "MLMonthlyResponseMeta": {
+        "additionalProperties": false,
+        "properties": {
+          "api_version": {
+            "const": "v1",
+            "title": "Api Version",
+            "type": "string"
+          },
+          "governance": {
+            "$ref": "#/components/schemas/MLGovernance"
+          },
+          "historical": {
+            "const": true,
+            "title": "Historical",
+            "type": "boolean"
+          },
+          "numeric_serialization": {
+            "const": "number",
+            "title": "Numeric Serialization",
+            "type": "string"
+          },
+          "ordering": {
+            "const": "ascending",
+            "title": "Ordering",
+            "type": "string"
+          },
+          "period_format": {
+            "const": "YYYY-MM",
+            "title": "Period Format",
+            "type": "string"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/HistoricalProvenance"
+          },
+          "ratio_scale": {
+            "const": "0-1",
+            "title": "Ratio Scale",
+            "type": "string"
+          },
+          "snapshot_schema_version": {
+            "const": "1.0.0",
+            "title": "Snapshot Schema Version",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/PublicationNotice"
+            },
+            "maxItems": 9,
+            "minItems": 9,
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "historical",
+          "api_version",
+          "snapshot_schema_version",
+          "ratio_scale",
+          "numeric_serialization",
+          "governance",
+          "warnings",
+          "provenance",
+          "period_format",
+          "ordering"
+        ],
+        "title": "MLMonthlyResponseMeta",
+        "type": "object"
+      },
+      "MLResponseMeta": {
+        "additionalProperties": false,
+        "properties": {
+          "api_version": {
+            "const": "v1",
+            "title": "Api Version",
+            "type": "string"
+          },
+          "governance": {
+            "$ref": "#/components/schemas/MLGovernance"
+          },
+          "historical": {
+            "const": true,
+            "title": "Historical",
+            "type": "boolean"
+          },
+          "numeric_serialization": {
+            "const": "number",
+            "title": "Numeric Serialization",
+            "type": "string"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/HistoricalProvenance"
+          },
+          "ratio_scale": {
+            "const": "0-1",
+            "title": "Ratio Scale",
+            "type": "string"
+          },
+          "snapshot_schema_version": {
+            "const": "1.0.0",
+            "title": "Snapshot Schema Version",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/PublicationNotice"
+            },
+            "maxItems": 9,
+            "minItems": 9,
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "historical",
+          "api_version",
+          "snapshot_schema_version",
+          "ratio_scale",
+          "numeric_serialization",
+          "governance",
+          "warnings",
+          "provenance"
+        ],
+        "title": "MLResponseMeta",
+        "type": "object"
+      },
+      "ModelConfiguration": {
+        "additionalProperties": false,
+        "properties": {
+          "class_weight": {
+            "const": "balanced",
+            "title": "Class Weight",
+            "type": "string"
+          },
+          "random_state": {
+            "const": 42,
+            "title": "Random State",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "class_weight",
+          "random_state"
+        ],
+        "title": "ModelConfiguration",
+        "type": "object"
+      },
+      "MonthlyEvaluation": {
+        "additionalProperties": false,
+        "properties": {
+          "average_precision": {
+            "description": "Numeric fraction on the 0-1 scale",
+            "ge": 0.0,
+            "le": 1.0,
+            "title": "Average Precision",
+            "type": "number"
+          },
+          "brier_score": {
+            "description": "Numeric fraction on the 0-1 scale",
+            "ge": 0.0,
+            "le": 1.0,
+            "title": "Brier Score",
+            "type": "number"
+          },
+          "delayed_orders": {
+            "minimum": 0.0,
+            "title": "Delayed Orders",
+            "type": "integer"
+          },
+          "ece": {
+            "description": "Numeric fraction on the 0-1 scale",
+            "ge": 0.0,
+            "le": 1.0,
+            "title": "Ece",
+            "type": "number"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "prevalence": {
+            "description": "Numeric fraction on the 0-1 scale",
+            "ge": 0.0,
+            "le": 1.0,
+            "title": "Prevalence",
+            "type": "number"
+          },
+          "roc_auc": {
+            "description": "Numeric fraction on the 0-1 scale",
+            "ge": 0.0,
+            "le": 1.0,
+            "title": "Roc Auc",
+            "type": "number"
+          },
+          "top_10_percent": {
+            "$ref": "#/components/schemas/MonthlyTopTenPercent"
+          },
+          "total_orders": {
+            "exclusiveMinimum": 0.0,
+            "title": "Total Orders",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "period",
+          "total_orders",
+          "delayed_orders",
+          "prevalence",
+          "average_precision",
+          "roc_auc",
+          "brier_score",
+          "ece",
+          "top_10_percent"
+        ],
+        "title": "MonthlyEvaluation",
+        "type": "object"
+      },
+      "MonthlySales": {
+        "additionalProperties": false,
+        "properties": {
+          "avg_order_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exact BRL amount as a string",
+            "title": "Avg Order Value"
+          },
+          "delivered_orders": {
+            "title": "Delivered Orders",
+            "type": "integer"
+          },
+          "freight_revenue": {
+            "description": "Exact BRL amount as a string",
+            "title": "Freight Revenue",
+            "type": "string"
+          },
+          "orders_with_items": {
+            "title": "Orders With Items",
+            "type": "integer"
+          },
+          "product_revenue": {
+            "description": "Exact BRL amount as a string",
+            "title": "Product Revenue",
+            "type": "string"
+          },
+          "sales_growth_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentage points on the 0-100 scale",
+            "title": "Sales Growth Pct"
+          },
+          "sales_month": {
+            "format": "date",
+            "title": "Sales Month",
+            "type": "string"
+          },
+          "total_orders": {
+            "title": "Total Orders",
+            "type": "integer"
+          },
+          "total_sales": {
+            "description": "Exact BRL amount as a string",
+            "title": "Total Sales",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sales_month",
+          "total_orders",
+          "delivered_orders",
+          "orders_with_items",
+          "product_revenue",
+          "freight_revenue",
+          "total_sales",
+          "avg_order_value",
+          "sales_growth_pct"
+        ],
+        "title": "MonthlySales",
+        "type": "object"
+      },
+      "MonthlyTopTenPercent": {
+        "additionalProperties": false,
+        "properties": {
+          "alerts": {
+            "minimum": 0.0,
+            "title": "Alerts",
+            "type": "integer"
+          },
+          "lift": {
+            "description": "Finite non-negative historical metric",
+            "ge": 0.0,
+            "title": "Lift",
+            "type": "number"
+          },
+          "precision": {
+            "description": "Numeric fraction on the 0-1 scale",
+            "ge": 0.0,
+            "le": 1.0,
+            "title": "Precision",
+            "type": "number"
+          },
+          "recall": {
+            "description": "Numeric fraction on the 0-1 scale",
+            "ge": 0.0,
+            "le": 1.0,
+            "title": "Recall",
+            "type": "number"
+          },
+          "true_positives": {
+            "minimum": 0.0,
+            "title": "True Positives",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "alerts",
+          "true_positives",
+          "precision",
+          "recall",
+          "lift"
+        ],
+        "title": "MonthlyTopTenPercent",
+        "type": "object"
+      },
+      "PaginationMeta": {
+        "additionalProperties": false,
+        "properties": {
+          "decimal_serialization": {
+            "const": "string",
+            "default": "string",
+            "title": "Decimal Serialization",
+            "type": "string"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "percentage_scale": {
+            "const": "0-100",
+            "default": "0-100",
+            "title": "Percentage Scale",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "all_time",
+              "filtered_period"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "sort_by": {
+            "title": "Sort By",
+            "type": "string"
+          },
+          "sort_order": {
+            "$ref": "#/components/schemas/SortOrder"
+          }
+        },
+        "required": [
+          "scope",
+          "limit",
+          "offset",
+          "sort_by",
+          "sort_order"
+        ],
+        "title": "PaginationMeta",
+        "type": "object"
+      },
+      "PeriodMeta": {
+        "additionalProperties": false,
+        "properties": {
+          "decimal_serialization": {
+            "const": "string",
+            "default": "string",
+            "title": "Decimal Serialization",
+            "type": "string"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "percentage_scale": {
+            "const": "0-100",
+            "default": "0-100",
+            "title": "Percentage Scale",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "all_time",
+              "filtered_period"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          }
+        },
+        "required": [
+          "scope"
+        ],
+        "title": "PeriodMeta",
+        "type": "object"
+      },
+      "PredictionObjective": {
+        "additionalProperties": false,
+        "properties": {
+          "intended_prediction_time": {
+            "const": "order_creation",
+            "title": "Intended Prediction Time",
+            "type": "string"
+          },
+          "negative_class": {
+            "$ref": "#/components/schemas/ClassMeaning"
+          },
+          "positive_class": {
+            "$ref": "#/components/schemas/ClassMeaning"
+          },
+          "target": {
+            "const": "is_delayed",
+            "title": "Target",
+            "type": "string"
+          },
+          "target_definition": {
+            "const": "1 when the actual delivery calendar date is after the estimated delivery calendar date, otherwise 0.",
+            "title": "Target Definition",
+            "type": "string"
+          },
+          "task_type": {
+            "const": "binary_classification_for_risk_ranking",
+            "title": "Task Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "task_type",
+          "positive_class",
+          "negative_class",
+          "intended_prediction_time",
+          "target_definition"
+        ],
+        "title": "PredictionObjective",
+        "type": "object"
+      },
+      "PublicationNotice": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "PublicationNotice",
+        "type": "object"
+      },
+      "ReadinessResponse": {
+        "additionalProperties": false,
+        "description": "Database readiness response for both success and failure.",
+        "properties": {
+          "database": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Database",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "not_ready"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "database"
+        ],
+        "title": "ReadinessResponse",
+        "type": "object"
+      },
+      "SellerPerformance": {
+        "additionalProperties": false,
+        "properties": {
+          "avg_order_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exact BRL amount as a string",
+            "title": "Avg Order Value"
+          },
+          "delay_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentage points on the 0-100 scale",
+            "title": "Delay Rate"
+          },
+          "delayed_orders": {
+            "title": "Delayed Orders",
+            "type": "integer"
+          },
+          "delivered_orders": {
+            "title": "Delivered Orders",
+            "type": "integer"
+          },
+          "evaluated_orders": {
+            "title": "Evaluated Orders",
+            "type": "integer"
+          },
+          "freight_revenue": {
+            "description": "Exact BRL amount as a string",
+            "title": "Freight Revenue",
+            "type": "string"
+          },
+          "items_sold": {
+            "title": "Items Sold",
+            "type": "integer"
+          },
+          "product_revenue": {
+            "description": "Exact BRL amount as a string",
+            "title": "Product Revenue",
+            "type": "string"
+          },
+          "sales_rank": {
+            "title": "Sales Rank",
+            "type": "integer"
+          },
+          "sales_share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentage points on the 0-100 scale",
+            "title": "Sales Share Pct"
+          },
+          "seller_city": {
+            "title": "Seller City",
+            "type": "string"
+          },
+          "seller_id": {
+            "title": "Seller Id",
+            "type": "string"
+          },
+          "seller_state": {
+            "title": "Seller State",
+            "type": "string"
+          },
+          "total_orders": {
+            "title": "Total Orders",
+            "type": "integer"
+          },
+          "total_sales": {
+            "description": "Exact BRL amount as a string",
+            "title": "Total Sales",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seller_id",
+          "seller_city",
+          "seller_state",
+          "total_orders",
+          "items_sold",
+          "product_revenue",
+          "freight_revenue",
+          "total_sales",
+          "avg_order_value",
+          "delivered_orders",
+          "evaluated_orders",
+          "delayed_orders",
+          "delay_rate",
+          "sales_share_pct",
+          "sales_rank"
+        ],
+        "title": "SellerPerformance",
+        "type": "object"
+      },
+      "SellerSort": {
+        "enum": [
+          "total_sales",
+          "items_sold",
+          "total_orders",
+          "avg_order_value",
+          "delay_rate",
+          "sales_rank",
+          "seller_id"
+        ],
+        "title": "SellerSort",
+        "type": "string"
+      },
+      "SortOrder": {
+        "enum": [
+          "asc",
+          "desc"
+        ],
+        "title": "SortOrder",
+        "type": "string"
+      },
+      "SupervisedPopulation": {
+        "additionalProperties": false,
+        "properties": {
+          "delayed_orders": {
+            "minimum": 0.0,
+            "title": "Delayed Orders",
+            "type": "integer"
+          },
+          "excluded_orders": {
+            "minimum": 0.0,
+            "title": "Excluded Orders",
+            "type": "integer"
+          },
+          "on_time_orders": {
+            "minimum": 0.0,
+            "title": "On Time Orders",
+            "type": "integer"
+          },
+          "selection": {
+            "const": "delivered_and_evaluable_orders_only",
+            "title": "Selection",
+            "type": "string"
+          },
+          "total_orders": {
+            "minimum": 0.0,
+            "title": "Total Orders",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_orders",
+          "on_time_orders",
+          "delayed_orders",
+          "excluded_orders",
+          "selection"
+        ],
+        "title": "SupervisedPopulation",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Local, read-only API for validated analytics and frozen historical experimental ML insights. The ML endpoints do not serve a model, score orders, or perform inference. ML generalization and production readiness remain NO-GO.",
+    "title": "E-Commerce Data Intelligence API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/analytics/categories": {
+      "get": {
+        "description": "Return a deterministic, bounded all-time category ranking.",
+        "operationId": "categories_api_v1_analytics_categories_get",
+        "parameters": [
+          {
+            "description": "Number of rows, from 1 through 100",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "description": "Number of rows, from 1 through 100",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Number of rows to skip",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Number of rows to skip",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_by",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/CategorySort",
+              "default": "total_sales"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_order",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder",
+              "default": "desc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsResponse_list_CategorySales__PaginationMeta_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytics data is temporarily unavailable"
+          }
+        },
+        "summary": "Categories",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/delivery-satisfaction": {
+      "get": {
+        "description": "Return the all-time satisfaction split by delivery status.",
+        "operationId": "delivery_satisfaction_api_v1_analytics_delivery_satisfaction_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsResponse_list_DeliverySatisfaction__AnalyticsMeta_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytics data is temporarily unavailable"
+          }
+        },
+        "summary": "Delivery Satisfaction",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/delivery/monthly": {
+      "get": {
+        "description": "Return purchase-month delivery performance.",
+        "operationId": "monthly_delivery_api_v1_analytics_delivery_monthly_get",
+        "parameters": [
+          {
+            "description": "Inclusive first month in ISO YYYY-MM-DD format",
+            "in": "query",
+            "name": "start_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Inclusive first month in ISO YYYY-MM-DD format",
+              "title": "Start Date"
+            }
+          },
+          {
+            "description": "Inclusive last month in ISO YYYY-MM-DD format",
+            "in": "query",
+            "name": "end_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Inclusive last month in ISO YYYY-MM-DD format",
+              "title": "End Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsResponse_list_DeliveryPerformance__PeriodMeta_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytics data is temporarily unavailable"
+          }
+        },
+        "summary": "Monthly Delivery",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/overview": {
+      "get": {
+        "description": "Return the single global KPI snapshot.",
+        "operationId": "overview_api_v1_analytics_overview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsResponse_GlobalKpis_AnalyticsMeta_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytics data is temporarily unavailable"
+          }
+        },
+        "summary": "Overview",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/reviews/monthly": {
+      "get": {
+        "description": "Return review-creation-month satisfaction metrics.",
+        "operationId": "monthly_reviews_api_v1_analytics_reviews_monthly_get",
+        "parameters": [
+          {
+            "description": "Inclusive first month in ISO YYYY-MM-DD format",
+            "in": "query",
+            "name": "start_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Inclusive first month in ISO YYYY-MM-DD format",
+              "title": "Start Date"
+            }
+          },
+          {
+            "description": "Inclusive last month in ISO YYYY-MM-DD format",
+            "in": "query",
+            "name": "end_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Inclusive last month in ISO YYYY-MM-DD format",
+              "title": "End Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsResponse_list_CustomerSatisfaction__PeriodMeta_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytics data is temporarily unavailable"
+          }
+        },
+        "summary": "Monthly Reviews",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/sales/monthly": {
+      "get": {
+        "description": "Return sales months ordered chronologically.",
+        "operationId": "monthly_sales_api_v1_analytics_sales_monthly_get",
+        "parameters": [
+          {
+            "description": "Inclusive first month in ISO YYYY-MM-DD format",
+            "in": "query",
+            "name": "start_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Inclusive first month in ISO YYYY-MM-DD format",
+              "title": "Start Date"
+            }
+          },
+          {
+            "description": "Inclusive last month in ISO YYYY-MM-DD format",
+            "in": "query",
+            "name": "end_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Inclusive last month in ISO YYYY-MM-DD format",
+              "title": "End Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsResponse_list_MonthlySales__PeriodMeta_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytics data is temporarily unavailable"
+          }
+        },
+        "summary": "Monthly Sales",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/sellers": {
+      "get": {
+        "description": "Return a deterministic, bounded all-time seller ranking.",
+        "operationId": "sellers_api_v1_analytics_sellers_get",
+        "parameters": [
+          {
+            "description": "Number of rows, from 1 through 100",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "description": "Number of rows, from 1 through 100",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Number of rows to skip",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Number of rows to skip",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_by",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SellerSort",
+              "default": "total_sales"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_order",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder",
+              "default": "desc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsResponse_list_SellerPerformance__PaginationMeta_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytics data is temporarily unavailable"
+          }
+        },
+        "summary": "Sellers",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/health/live": {
+      "get": {
+        "description": "Confirm that the FastAPI process can answer requests without PostgreSQL.",
+        "operationId": "liveness_api_v1_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivenessResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liveness",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "description": "Check PostgreSQL with a minimal read-only ``SELECT 1`` query.",
+        "operationId": "readiness_api_v1_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Readiness",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/ml/evaluation/monthly": {
+      "get": {
+        "description": "Return frozen historical aggregate results for May through August 2018, evaluated on retrospective complete monthly batches. This is not a real-time alert policy.",
+        "operationId": "monthly_evaluation_api_v1_ml_evaluation_monthly_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MLMonthlyEvaluationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "ML insights are temporarily unavailable"
+          }
+        },
+        "summary": "Get frozen monthly ML evaluation results",
+        "tags": [
+          "ml-insights"
+        ]
+      }
+    },
+    "/api/v1/ml/evaluation/summary": {
+      "get": {
+        "description": "Return frozen aggregate historical evaluation results from the approved snapshot. Metrics are not recomputed at request time.",
+        "operationId": "evaluation_summary_api_v1_ml_evaluation_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MLEvaluationSummaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "ML insights are temporarily unavailable"
+          }
+        },
+        "summary": "Get frozen historical ML evaluation summary",
+        "tags": [
+          "ml-insights"
+        ]
+      }
+    },
+    "/api/v1/ml/limitations": {
+      "get": {
+        "description": "Return approved ML governance limitations and warnings. The historical candidate is not approved for generalization, production, or operational decisions.",
+        "operationId": "limitations_api_v1_ml_limitations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MLLimitationsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "ML insights are temporarily unavailable"
+          }
+        },
+        "summary": "Get ML governance limitations and warnings",
+        "tags": [
+          "ml-insights"
+        ]
+      }
+    },
+    "/api/v1/ml/metadata": {
+      "get": {
+        "description": "Return historical model metadata, prediction objective, feature contract, populations, calibration, and retrospective policy. No model is loaded and no inference is performed.",
+        "operationId": "metadata_api_v1_ml_metadata_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MLMetadataResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "ML insights are temporarily unavailable"
+          }
+        },
+        "summary": "Get frozen historical ML metadata",
+        "tags": [
+          "ml-insights"
+        ]
+      }
+    }
+  },
+  "x-backend-source-commit": "c5e51fcc64c9a87a14b3cf1cbb0d2324045ca727",
+  "x-generation-method": "FastAPI app.openapi() without lifespan"
+}

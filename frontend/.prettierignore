@@ -4,3 +4,7 @@ node_modules
 playwright-report
 test-results
 package-lock.json
+
+# Deterministic generated contract artifacts
+contracts/openapi.json
+src/api/generated/openapi.ts
