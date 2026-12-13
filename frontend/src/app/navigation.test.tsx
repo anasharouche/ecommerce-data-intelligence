@@ -1,7 +1,11 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
 
 import { renderApp } from '@/test/renderApp'
+import { server } from '@/test/server'
+
+const apiBase = 'http://127.0.0.1:8000'
 
 describe('application navigation', () => {
   it('redirects the root route to the overview', async () => {
@@ -32,7 +36,6 @@ describe('application navigation', () => {
     ['/delivery', 'Delivery Analytics'],
     ['/customers', 'Customer Experience'],
     ['/ml-insights', 'Historical ML Insights'],
-    ['/system-status', 'System Status'],
   ])(
     'renders the placeholder for %s without fabricated metrics',
     async (path, title) => {
@@ -44,6 +47,24 @@ describe('application navigation', () => {
       expect(container).not.toHaveTextContent('15,843,553')
     },
   )
+
+  it('renders live System Status without fabricated business metrics', async () => {
+    server.use(
+      http.get(`${apiBase}/api/v1/health/live`, () =>
+        HttpResponse.json({ status: 'ok', service: 'api', version: '0.1.0' }),
+      ),
+      http.get(`${apiBase}/api/v1/health/ready`, () =>
+        HttpResponse.json({ status: 'ready', database: 'available' }),
+      ),
+    )
+    const { container } = renderApp(['/system-status'])
+    expect(await screen.findByRole('heading', { name: 'System Status' })).toBeVisible()
+    expect(await screen.findByRole('status', { name: 'Operational' })).toBeVisible()
+    expect(await screen.findByRole('status', { name: 'Available' })).toBeVisible()
+    expect(container).not.toHaveTextContent('R$')
+    expect(container).not.toHaveTextContent('99,441')
+    expect(container).not.toHaveTextContent('15,843,553')
+  })
 
   it('states the permanent ML governance boundary', async () => {
     renderApp(['/ml-insights'])

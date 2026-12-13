@@ -37,15 +37,23 @@ const mlPolicy = {
   refetchOnReconnect: true,
   refetchOnMount: true,
 } as const
-const healthPolicy = {
-  staleTime: 0,
-  gcTime: 60_000,
-  retry: false,
-  refetchOnWindowFocus: false,
-  refetchOnReconnect: true,
-  refetchOnMount: true,
-  refetchInterval: false,
-} as const
+interface HealthQueryPolicy {
+  enabled?: boolean
+  polling?: boolean
+}
+
+const healthPolicy = ({ enabled = true, polling = false }: HealthQueryPolicy = {}) =>
+  ({
+    enabled,
+    staleTime: 0,
+    gcTime: 60_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: true,
+    refetchOnMount: true,
+    refetchInterval: polling ? 30_000 : false,
+    refetchIntervalInBackground: false,
+  }) as const
 
 export const overviewQueryOptions = () =>
   queryOptions({
@@ -113,15 +121,15 @@ export const mlLimitationsQueryOptions = () =>
     queryFn: ({ signal }) => getMlLimitations(signal),
     ...mlPolicy,
   })
-export const livenessQueryOptions = () =>
+export const livenessQueryOptions = (policy: HealthQueryPolicy = {}) =>
   queryOptions({
     queryKey: apiKeys.health.live(),
     queryFn: ({ signal }) => getLiveness(signal),
-    ...healthPolicy,
+    ...healthPolicy(policy),
   })
-export const readinessQueryOptions = () =>
+export const readinessQueryOptions = (policy: HealthQueryPolicy = {}) =>
   queryOptions({
     queryKey: apiKeys.health.ready(),
     queryFn: ({ signal }) => getReadiness(signal),
-    ...healthPolicy,
+    ...healthPolicy(policy),
   })

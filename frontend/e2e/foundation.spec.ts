@@ -11,6 +11,7 @@ const evidenceDirectory =
 mkdirSync(evidenceDirectory, { recursive: true })
 
 const unexpectedRequests = new WeakMap<Page, string[]>()
+const healthRequestsAllowed = new WeakSet<Page>()
 
 test.beforeEach(async ({ page }) => {
   const requests: string[] = []
@@ -24,31 +25,52 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.afterEach(async ({ page }) => {
+  const requests = unexpectedRequests.get(page) ?? []
+  const unexpected = healthRequestsAllowed.has(page)
+    ? requests.filter((request) => {
+        const path = new URL(request).pathname
+        return !['/api/v1/health/live', '/api/v1/health/ready'].includes(path)
+      })
+    : requests
   expect(
-    unexpectedRequests.get(page) ?? [],
-    'No application API request is allowed',
+    unexpected,
+    'Only explicitly authorized application requests are allowed',
   ).toEqual([])
 })
 
 test('serves all seven direct routes and redirects the root', async ({ page }) => {
-  const routes = [
+  const placeholderRoutes = [
     ['/overview', 'Executive Overview'],
     ['/sales', 'Sales & Products'],
     ['/sellers', 'Seller Analytics'],
     ['/delivery', 'Delivery Analytics'],
     ['/customers', 'Customer Experience'],
     ['/ml-insights', 'Historical ML Insights'],
-    ['/system-status', 'System Status'],
   ] as const
 
   await page.goto('/')
   await expect(page).toHaveURL(/\/overview$/)
 
-  for (const [path, title] of routes) {
+  for (const [path, title] of placeholderRoutes) {
     await page.goto(path)
     await expect(page.getByRole('heading', { name: title })).toBeVisible()
     await expect(page.getByText('Data integration not yet implemented')).toBeVisible()
   }
+
+  expect(unexpectedRequests.get(page)).toEqual([])
+  healthRequestsAllowed.add(page)
+  await page.goto('/system-status')
+  await expect(page.getByRole('heading', { name: 'System Status' })).toBeVisible()
+  await expect(page.getByRole('status', { name: 'API unreachable' })).toBeVisible()
+  await expect(
+    page.getByRole('status', { name: 'Database status unknown' }),
+  ).toBeVisible()
+  const healthPaths = (unexpectedRequests.get(page) ?? []).map(
+    (request) => new URL(request).pathname,
+  )
+  expect(new Set(healthPaths)).toEqual(
+    new Set(['/api/v1/health/live', '/api/v1/health/ready']),
+  )
 })
 
 test('supports browser history and the Not Found route', async ({ page }) => {
