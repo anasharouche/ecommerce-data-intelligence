@@ -1,6 +1,10 @@
 import '@testing-library/jest-dom/vitest'
-import { afterEach, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
+import { server } from '@/test/server'
+
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
+afterAll(() => server.close())
 
 class ResizeObserverMock implements ResizeObserver {
   public observe(): void {}
@@ -14,6 +18,7 @@ Object.defineProperty(globalThis, 'ResizeObserver', {
 })
 
 afterEach(() => {
+  server.resetHandlers()
   cleanup()
   window.localStorage.clear()
   document.documentElement.className = ''
