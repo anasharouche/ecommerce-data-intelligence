@@ -2,24 +2,59 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
+import { analyticsFixtures } from '@/test/api-fixtures'
 import { renderApp } from '@/test/renderApp'
 import { server } from '@/test/server'
 
 const apiBase = 'http://127.0.0.1:8000'
 
+function installAnalyticsHandlers() {
+  server.use(
+    http.get(`${apiBase}/api/v1/analytics/overview`, () =>
+      HttpResponse.json(analyticsFixtures.overview),
+    ),
+    http.get(`${apiBase}/api/v1/analytics/sales/monthly`, () =>
+      HttpResponse.json(analyticsFixtures.sales),
+    ),
+    http.get(`${apiBase}/api/v1/analytics/categories`, ({ request }) => {
+      const url = new URL(request.url)
+      return HttpResponse.json({
+        data: [],
+        meta: {
+          ...analyticsFixtures.categories.meta,
+          limit: Number(url.searchParams.get('limit') ?? 20),
+          offset: Number(url.searchParams.get('offset') ?? 0),
+          sort_by: url.searchParams.get('sort_by') ?? 'total_sales',
+          sort_order: url.searchParams.get('sort_order') ?? 'desc',
+        },
+      })
+    }),
+  )
+}
+
 describe('application navigation', () => {
   it('redirects the root route to the overview', async () => {
+    installAnalyticsHandlers()
     const { router } = renderApp(['/'])
     expect(
-      await screen.findByRole('heading', { name: 'Executive Overview' }),
+      await screen.findByRole(
+        'heading',
+        { name: 'Executive Overview' },
+        { timeout: 5_000 },
+      ),
     ).toBeVisible()
     expect(router.state.location.pathname).toBe('/overview')
   })
 
   it('marks the current route as active and toggles the desktop sidebar', async () => {
+    installAnalyticsHandlers()
     const user = userEvent.setup()
     renderApp(['/sales'])
-    const activeLink = await screen.findByRole('link', { name: 'Sales & Products' })
+    const activeLink = await screen.findByRole(
+      'link',
+      { name: 'Sales & Products' },
+      { timeout: 5_000 },
+    )
     expect(activeLink).toHaveAttribute('aria-current', 'page')
 
     const sidebar = screen.getByTestId('desktop-sidebar').closest('.app-grid')
@@ -30,8 +65,6 @@ describe('application navigation', () => {
   })
 
   it.each([
-    ['/overview', 'Executive Overview'],
-    ['/sales', 'Sales & Products'],
     ['/sellers', 'Seller Analytics'],
     ['/delivery', 'Delivery Analytics'],
     ['/customers', 'Customer Experience'],
@@ -47,6 +80,18 @@ describe('application navigation', () => {
       expect(container).not.toHaveTextContent('15,843,553')
     },
   )
+
+  it.each([
+    ['/overview', 'Executive Overview'],
+    ['/sales', 'Sales & Products'],
+  ])('renders the implemented analytics page for %s', async (path, title) => {
+    installAnalyticsHandlers()
+    renderApp([path])
+    expect(
+      await screen.findByRole('heading', { name: title }, { timeout: 5_000 }),
+    ).toBeVisible()
+    expect(screen.queryByText('Data integration not yet implemented')).toBeNull()
+  })
 
   it('renders live System Status without fabricated business metrics', async () => {
     server.use(
@@ -83,6 +128,7 @@ describe('application navigation', () => {
   })
 
   it('provides accessible names for global controls', async () => {
+    installAnalyticsHandlers()
     renderApp(['/overview'])
     expect(
       await screen.findByRole('button', { name: 'Collapse sidebar' }),

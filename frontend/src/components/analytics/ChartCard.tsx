@@ -42,7 +42,9 @@ export function ChartCard({
     <Card>
       <CardHeader>
         <ScopeLabel>{scope}</ScopeLabel>
-        <CardTitle>{title}</CardTitle>
+        <CardTitle>
+          <h2>{title}</h2>
+        </CardTitle>
         <CardDescription>{description}</CardDescription>
         {controls ? <CardAction>{controls}</CardAction> : null}
       </CardHeader>

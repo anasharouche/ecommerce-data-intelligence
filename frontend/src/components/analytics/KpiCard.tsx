@@ -47,7 +47,9 @@ export function KpiCard({
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-2">
             <ScopeLabel>{scope}</ScopeLabel>
-            <CardTitle>{label}</CardTitle>
+            <CardTitle>
+              <h2>{label}</h2>
+            </CardTitle>
           </div>
           {icon ? <span className="text-primary">{icon}</span> : null}
         </div>

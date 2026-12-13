@@ -27,6 +27,7 @@ export function Sidebar({
           className={`flex min-w-0 font-bold tracking-[0.08em] ${
             mobile ? 'flex-col items-start gap-4' : 'items-center gap-3'
           }`}
+          role="img"
           aria-label="E-Commerce Data Intelligence"
         >
           <span

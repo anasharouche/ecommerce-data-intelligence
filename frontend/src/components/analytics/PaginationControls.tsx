@@ -8,6 +8,7 @@ interface PaginationControlsProps {
   returnedRowCount: number
   onPrevious: () => void
   onNext: () => void
+  nextDisabled?: boolean
 }
 
 export function PaginationControls({
@@ -16,6 +17,7 @@ export function PaginationControls({
   returnedRowCount,
   onPrevious,
   onNext,
+  nextDisabled = false,
 }: PaginationControlsProps) {
   const first = returnedRowCount > 0 ? offset + 1 : 0
   const last = offset + returnedRowCount
@@ -45,7 +47,7 @@ export function PaginationControls({
           type="button"
           variant="outline"
           onClick={onNext}
-          disabled={!nextEnabled}
+          disabled={!nextEnabled || nextDisabled}
         >
           Next
           <ChevronRight aria-hidden="true" />

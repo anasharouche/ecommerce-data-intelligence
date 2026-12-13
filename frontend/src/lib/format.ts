@@ -24,7 +24,7 @@ export function formatMlRatio(value: number | null, digits = 2): string {
   return `${cleanZero(decimal(value).times(100)).toFixed(digits)}%`
 }
 
-export function formatMetric(value: number | null, digits = 2): string {
+export function formatMetric(value: string | number | null, digits = 2): string {
   if (value === null) return unavailable
   return cleanZero(decimal(value)).toFixed(digits)
 }

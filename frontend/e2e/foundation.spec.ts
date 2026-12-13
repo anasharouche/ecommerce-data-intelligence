@@ -4,6 +4,8 @@ import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { installAnalyticsFixtures } from './analytics-fixtures'
+
 const evidenceDirectory =
   process.env.PHASE_7_4_EVIDENCE_DIR ??
   join(tmpdir(), 'phase_7_4_frontend_foundation', 'screenshots')
@@ -14,6 +16,7 @@ const unexpectedRequests = new WeakMap<Page, string[]>()
 const healthRequestsAllowed = new WeakSet<Page>()
 
 test.beforeEach(async ({ page }) => {
+  await installAnalyticsFixtures(page)
   const requests: string[] = []
   unexpectedRequests.set(page, requests)
   page.on('request', (request) => {
@@ -29,9 +32,14 @@ test.afterEach(async ({ page }) => {
   const unexpected = healthRequestsAllowed.has(page)
     ? requests.filter((request) => {
         const path = new URL(request).pathname
-        return !['/api/v1/health/live', '/api/v1/health/ready'].includes(path)
+        return (
+          !['/api/v1/health/live', '/api/v1/health/ready'].includes(path) &&
+          !path.startsWith('/api/v1/analytics/')
+        )
       })
-    : requests
+    : requests.filter(
+        (request) => !new URL(request).pathname.startsWith('/api/v1/analytics/'),
+      )
   expect(
     unexpected,
     'Only explicitly authorized application requests are allowed',
@@ -39,9 +47,11 @@ test.afterEach(async ({ page }) => {
 })
 
 test('serves all seven direct routes and redirects the root', async ({ page }) => {
-  const placeholderRoutes = [
+  const implementedRoutes = [
     ['/overview', 'Executive Overview'],
     ['/sales', 'Sales & Products'],
+  ] as const
+  const placeholderRoutes = [
     ['/sellers', 'Seller Analytics'],
     ['/delivery', 'Delivery Analytics'],
     ['/customers', 'Customer Experience'],
@@ -51,13 +61,18 @@ test('serves all seven direct routes and redirects the root', async ({ page }) =
   await page.goto('/')
   await expect(page).toHaveURL(/\/overview$/)
 
+  for (const [path, title] of implementedRoutes) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { name: title })).toBeVisible()
+    await expect(page.getByText('Data integration not yet implemented')).toHaveCount(0)
+  }
+
   for (const [path, title] of placeholderRoutes) {
     await page.goto(path)
     await expect(page.getByRole('heading', { name: title })).toBeVisible()
     await expect(page.getByText('Data integration not yet implemented')).toBeVisible()
   }
 
-  expect(unexpectedRequests.get(page)).toEqual([])
   healthRequestsAllowed.add(page)
   await page.goto('/system-status')
   await expect(page.getByRole('heading', { name: 'System Status' })).toBeVisible()
@@ -65,9 +80,9 @@ test('serves all seven direct routes and redirects the root', async ({ page }) =
   await expect(
     page.getByRole('status', { name: 'Database status unknown' }),
   ).toBeVisible()
-  const healthPaths = (unexpectedRequests.get(page) ?? []).map(
-    (request) => new URL(request).pathname,
-  )
+  const healthPaths = (unexpectedRequests.get(page) ?? [])
+    .map((request) => new URL(request).pathname)
+    .filter((path) => path.startsWith('/api/v1/health/'))
   expect(new Set(healthPaths)).toEqual(
     new Set(['/api/v1/health/live', '/api/v1/health/ready']),
   )
@@ -173,6 +188,7 @@ test('has no representative axe violations in light, dark, or mobile drawer stat
   page,
 }) => {
   await page.goto('/overview')
+  await expect(page.getByRole('heading', { name: 'Executive Overview' })).toBeVisible()
   let results = await new AxeBuilder({ page }).analyze()
   expect(results.violations).toEqual([])
 
