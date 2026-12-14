@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { installAnalyticsFixtures } from './analytics-fixtures'
+import { installMlFixtures } from './ml-fixtures'
 
 const evidenceDirectory =
   process.env.PHASE_7_4_EVIDENCE_DIR ??
@@ -14,8 +15,18 @@ mkdirSync(evidenceDirectory, { recursive: true })
 
 const unexpectedRequests = new WeakMap<Page, string[]>()
 const healthRequestsAllowed = new WeakSet<Page>()
+const mlRequestsAllowed = new WeakSet<Page>()
+
+async function allowMl(page: Page) {
+  await installMlFixtures(page)
+  mlRequestsAllowed.add(page)
+}
 
 test.beforeEach(async ({ page }) => {
+  await page.route(
+    (url) => url.port === '8000' || url.pathname.startsWith('/api/'),
+    (route) => route.abort('blockedbyclient'),
+  )
   await installAnalyticsFixtures(page)
   const requests: string[] = []
   unexpectedRequests.set(page, requests)
@@ -29,17 +40,19 @@ test.beforeEach(async ({ page }) => {
 
 test.afterEach(async ({ page }) => {
   const requests = unexpectedRequests.get(page) ?? []
-  const unexpected = healthRequestsAllowed.has(page)
-    ? requests.filter((request) => {
-        const path = new URL(request).pathname
-        return (
-          !['/api/v1/health/live', '/api/v1/health/ready'].includes(path) &&
-          !path.startsWith('/api/v1/analytics/')
-        )
-      })
-    : requests.filter(
-        (request) => !new URL(request).pathname.startsWith('/api/v1/analytics/'),
-      )
+  const unexpected = requests.filter((request) => {
+    const path = new URL(request).pathname
+    if (path.startsWith('/api/v1/analytics/')) return false
+    if (
+      healthRequestsAllowed.has(page) &&
+      ['/api/v1/health/live', '/api/v1/health/ready'].includes(path)
+    )
+      return false
+    return !(
+      mlRequestsAllowed.has(page) &&
+      ['/api/v1/ml/metadata', '/api/v1/ml/evaluation/summary'].includes(path)
+    )
+  })
   expect(
     unexpected,
     'Only explicitly authorized application requests are allowed',
@@ -68,9 +81,17 @@ test('serves all seven direct routes and redirects the root', async ({ page }) =
   }
 
   for (const [path, title] of placeholderRoutes) {
+    if (path === '/ml-insights') await allowMl(page)
     await page.goto(path)
     await expect(page.getByRole('heading', { name: title })).toBeVisible()
-    await expect(page.getByText('Data integration not yet implemented')).toBeVisible()
+    if (path === '/ml-insights') {
+      await expect(
+        page.getByRole('heading', { name: 'Evaluation metrics' }),
+      ).toBeVisible()
+      await expect(page.getByLabel('Average precision')).toBeVisible()
+    } else {
+      await expect(page.getByText('Data integration not yet implemented')).toBeVisible()
+    }
   }
 
   healthRequestsAllowed.add(page)
@@ -253,6 +274,7 @@ test('keeps essential controls available at 200% text size', async ({ page }) =>
 test('keeps the dark historical ML warning at readable semantic contrast', async ({
   page,
 }) => {
+  await allowMl(page)
   await page.addInitScript(() => localStorage.setItem('edi-theme', 'dark'))
   await page.goto('/ml-insights')
   const warning = page.getByTestId('ml-warning')
@@ -341,6 +363,7 @@ test('captures the authorized visual evidence set', async ({ page }) => {
     path: join(evidenceDirectory, '06-mobile-drawer.png'),
     fullPage: true,
   })
+  await allowMl(page)
   await page
     .getByRole('dialog', { name: 'Navigation' })
     .getByRole('link', {
@@ -350,8 +373,9 @@ test('captures the authorized visual evidence set', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Historical ML Insights' }),
   ).toBeVisible()
+  await expect(page.getByLabel('Average precision')).toBeVisible()
   await page.screenshot({
-    path: join(evidenceDirectory, '07-historical-ml-placeholder.png'),
+    path: join(evidenceDirectory, '07-historical-ml-overview.png'),
     fullPage: true,
   })
 })

@@ -2,11 +2,22 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
-import { analyticsFixtures } from '@/test/api-fixtures'
+import { analyticsFixtures, mlFixtures } from '@/test/api-fixtures'
 import { renderApp } from '@/test/renderApp'
 import { server } from '@/test/server'
 
 const apiBase = 'http://127.0.0.1:8000'
+
+function installMlHandlers() {
+  server.use(
+    http.get(`${apiBase}/api/v1/ml/metadata`, () =>
+      HttpResponse.json(mlFixtures.metadata),
+    ),
+    http.get(`${apiBase}/api/v1/ml/evaluation/summary`, () =>
+      HttpResponse.json(mlFixtures.summary),
+    ),
+  )
+}
 
 function installAnalyticsHandlers() {
   server.use(
@@ -70,11 +81,16 @@ describe('application navigation', () => {
     ['/customers', 'Customer Experience'],
     ['/ml-insights', 'Historical ML Insights'],
   ])(
-    'renders the placeholder for %s without fabricated metrics',
+    'renders %s without fabricated Analytics metrics',
     async (path, title) => {
+      if (path === '/ml-insights') installMlHandlers()
       const { container } = renderApp([path])
       expect(await screen.findByRole('heading', { name: title })).toBeVisible()
-      expect(screen.getByText('Data integration not yet implemented')).toBeVisible()
+      if (path === '/ml-insights') {
+        expect(await screen.findByLabelText('Average precision')).toBeVisible()
+      } else {
+        expect(screen.getByText('Data integration not yet implemented')).toBeVisible()
+      }
       expect(container).not.toHaveTextContent('R$')
       expect(container).not.toHaveTextContent('99,441')
       expect(container).not.toHaveTextContent('15,843,553')
@@ -112,6 +128,7 @@ describe('application navigation', () => {
   })
 
   it('states the permanent ML governance boundary', async () => {
+    installMlHandlers()
     renderApp(['/ml-insights'])
     expect(
       await screen.findByText('Historical experimental evidence only'),
