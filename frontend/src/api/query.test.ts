@@ -1,4 +1,4 @@
-import { QueryObserver } from '@tanstack/react-query'
+import { isCancelledError, QueryObserver } from '@tanstack/react-query'
 import { delay, http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -12,7 +12,10 @@ import {
 import {
   categoriesQueryOptions,
   livenessQueryOptions,
+  mlLimitationsQueryOptions,
   mlMetadataQueryOptions,
+  mlMonthlyQueryOptions,
+  mlSummaryQueryOptions,
   monthlySalesQueryOptions,
   overviewQueryOptions,
   readinessQueryOptions,
@@ -181,6 +184,91 @@ describe('stale results and cancellation', () => {
   })
 })
 
+describe('historical ML queries', () => {
+  it('caches each real ML resource separately and inherits the no-polling policy', async () => {
+    const client = makeClient()
+    const resources = [
+      ['metadata', mlFixtures.metadata],
+      ['evaluation/summary', mlFixtures.summary],
+      ['evaluation/monthly', mlFixtures.monthly],
+      ['limitations', mlFixtures.limitations],
+    ] as const
+    const requests: string[] = []
+    server.use(
+      ...resources.map(([path, fixture]) =>
+        http.get(`${base}/api/v1/ml/${path}`, () => {
+          requests.push(path)
+          return HttpResponse.json(fixture)
+        }),
+      ),
+    )
+    const metadata = mlMetadataQueryOptions()
+    const summary = mlSummaryQueryOptions()
+    const monthly = mlMonthlyQueryOptions()
+    const limitations = mlLimitationsQueryOptions()
+    const fetchResources = () =>
+      Promise.all([
+        client.fetchQuery(metadata),
+        client.fetchQuery(summary),
+        client.fetchQuery(monthly),
+        client.fetchQuery(limitations),
+      ])
+
+    await fetchResources()
+    const cached = await fetchResources()
+    expect(requests.sort()).toEqual(resources.map(([path]) => path).sort())
+    expect(cached.map((response) => response.data)).toEqual(
+      resources.map(([, fixture]) => fixture),
+    )
+    const cache = client.getQueryCache().findAll()
+    expect(cache.map((query) => query.queryKey)).toEqual([
+      ['ml', 'metadata'],
+      ['ml', 'evaluation-summary'],
+      ['ml', 'evaluation-monthly'],
+      ['ml', 'limitations'],
+    ])
+    for (const query of cache) {
+      expect(query.options).toMatchObject({
+        refetchInterval: false,
+        refetchOnWindowFocus: false,
+      })
+    }
+  })
+
+  it('cancels a real ML transport when its query is cancelled', async () => {
+    const client = makeClient()
+    let requestSignal: AbortSignal | null | undefined
+    let release!: () => void
+    let started!: () => void
+    const requestStarted = new Promise<void>((resolve) => {
+      started = resolve
+    })
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    server.use(
+      http.get(`${base}/api/v1/ml/evaluation/monthly`, async ({ request }) => {
+        requestSignal = request.signal
+        started()
+        await held
+        return HttpResponse.json(mlFixtures.monthly)
+      }),
+    )
+    const options = mlMonthlyQueryOptions()
+    const pending = client.fetchQuery(options)
+    const rejected = expect(pending.catch(isCancelledError)).resolves.toBe(true)
+    try {
+      await requestStarted
+      await client.cancelQueries({ queryKey: options.queryKey, exact: true })
+      await rejected
+      expect(requestSignal).toMatchObject({ aborted: true })
+      expect(client.getQueryData(options.queryKey)).toBeUndefined()
+    } finally {
+      release()
+    }
+  })
+})
+
 describe('effective retry policies', () => {
   const error = (status: number, code = 'ANALYTICS_DATA_UNAVAILABLE') =>
     HttpResponse.json(
@@ -234,6 +322,7 @@ describe('effective retry policies', () => {
     expect(count).toBe(1)
   })
   it.each([
+    [404, 1],
     [503, 2],
     [500, 1],
   ])('applies ML HTTP %i policy', async (status, attempts) => {
@@ -243,12 +332,21 @@ describe('effective retry policies', () => {
       http.get(`${base}/api/v1/ml/metadata`, () => {
         count += 1
         if (status === 503 && count === 2) return HttpResponse.json(mlFixtures.metadata)
-        return error(status, status === 503 ? 'ML_INSIGHTS_UNAVAILABLE' : 'HTTP_500')
+        return error(
+          status,
+          status === 503 ? 'ML_INSIGHTS_UNAVAILABLE' : `HTTP_${status}`,
+        )
       }),
     )
     const promise = client.fetchQuery({ ...mlMetadataQueryOptions(), retryDelay: 0 })
     if (status === 503) await promise
-    else await expect(promise).rejects.toBeInstanceOf(ApiClientError)
+    else
+      await expect(promise).rejects.toMatchObject({
+        kind: 'http',
+        status,
+        code: `HTTP_${status}`,
+        retryable: status >= 500,
+      })
     expect(count).toBe(attempts)
   })
   it('bounds a persistent ML 503 to two total attempts', async () => {
@@ -262,7 +360,12 @@ describe('effective retry policies', () => {
     )
     await expect(
       client.fetchQuery({ ...mlMetadataQueryOptions(), retryDelay: 0 }),
-    ).rejects.toBeInstanceOf(ApiClientError)
+    ).rejects.toMatchObject({
+      kind: 'http',
+      status: 503,
+      code: 'ML_INSIGHTS_UNAVAILABLE',
+      retryable: true,
+    })
     expect(count).toBe(2)
   })
   it('does not retry Health and accepts readiness 503', async () => {

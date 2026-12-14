@@ -33,6 +33,8 @@ function abortError(kind: 'cancelled' | 'timeout', cause?: unknown): ApiClientEr
 export async function requestJson<T>(
   options: RequestOptions<T>,
 ): Promise<ApiResult<T>> {
+  if (options.signal?.aborted) throw abortError('cancelled', options.signal.reason)
+
   const controller = new AbortController()
   let timedOut = false
   const cancel = () => controller.abort(options.signal?.reason)
@@ -53,9 +55,10 @@ export async function requestJson<T>(
       credentials: 'omit',
     })
     const headerRequestId = response.headers.get('x-request-id') ?? undefined
+    const body = await response.text()
     let payload: unknown
     try {
-      payload = JSON.parse(await response.text()) as unknown
+      payload = JSON.parse(body) as unknown
     } catch (cause) {
       throw new ApiClientError('The API returned invalid JSON', {
         kind: 'invalid-response',

@@ -20,6 +20,7 @@ import {
   getReadiness,
   getSellers,
 } from '@/api/endpoints'
+import { formatMetric, formatMlRatio } from '@/lib/format'
 import { server } from '@/test/server'
 import { analyticsFixtures, healthFixtures, mlFixtures } from '@/test/api-fixtures'
 
@@ -212,6 +213,90 @@ describe('typed endpoint inventory', () => {
 })
 
 describe('transport behavior', () => {
+  it('never sends an ML request whose signal is already aborted', async () => {
+    const respond = vi.fn(() => HttpResponse.json(mlFixtures.metadata))
+    server.use(http.get(`${base}/api/v1/ml/metadata`, respond))
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+
+    await expect(getMlMetadata(AbortSignal.abort())).rejects.toMatchObject({
+      kind: 'cancelled',
+      retryable: false,
+    })
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(respond).not.toHaveBeenCalled()
+  })
+
+  it('classifies an ML network failure without a response', async () => {
+    server.use(http.get(`${base}/api/v1/ml/limitations`, () => HttpResponse.error()))
+
+    await expect(getMlLimitations()).rejects.toMatchObject({
+      kind: 'network',
+      retryable: true,
+    })
+  })
+
+  it('classifies an ML response body timeout at the endpoint deadline', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      let bodyStarted!: () => void
+      const readBody = new Promise<void>((resolve) => {
+        bodyStarted = resolve
+      })
+      server.use(
+        http.get(`${base}/api/v1/ml/limitations`, () => {
+          const stream = new ReadableStream<Uint8Array>({
+            start: bodyStarted,
+          })
+          return new HttpResponse(stream, {
+            headers: { 'Content-Type': 'application/json' },
+          })
+        }),
+      )
+
+      const result = getMlLimitations()
+      const assertion = expect(result).rejects.toMatchObject({
+        kind: 'timeout',
+        retryable: true,
+      })
+      await readBody
+      await vi.advanceTimersByTimeAsync(10_000)
+      await assertion
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('preserves numeric ML formatting inputs and rejects null or missing metrics', async () => {
+    const fixture = mlFixtures.summary
+    const metric = 0.123456
+    const respond = vi
+      .fn()
+      .mockReturnValueOnce({ average_precision: metric, ece: 0 })
+      .mockReturnValueOnce({ average_precision: null })
+      .mockReturnValueOnce({ average_precision: undefined })
+    server.use(
+      http.get(`${base}/api/v1/ml/evaluation/summary`, () =>
+        HttpResponse.json({
+          ...fixture,
+          data: {
+            ...fixture.data,
+            global_metrics: { ...fixture.data.global_metrics, ...respond() },
+          },
+        }),
+      ),
+    )
+
+    const {
+      data: { data },
+    } = await getMlEvaluationSummary()
+    expect(data.global_metrics.average_precision).toBe(metric)
+    expect(data.global_metrics.ece).toBe(0)
+    expect(formatMetric(data.global_metrics.average_precision, 6)).toBe('0.123456')
+    expect(formatMlRatio(data.population.prevalence)).toBe('10.00%')
+    await expect(getMlEvaluationSummary()).rejects.toMatchObject({ kind: 'contract' })
+    await expect(getMlEvaluationSummary()).rejects.toMatchObject({ kind: 'contract' })
+  })
+
   it('validates liveness and readiness-specific 503 as explicit results', async () => {
     server.use(
       http.get(`${base}/api/v1/health/live`, () =>
