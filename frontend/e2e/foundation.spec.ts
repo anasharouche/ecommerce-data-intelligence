@@ -50,7 +50,11 @@ test.afterEach(async ({ page }) => {
       return false
     return !(
       mlRequestsAllowed.has(page) &&
-      ['/api/v1/ml/metadata', '/api/v1/ml/evaluation/summary'].includes(path)
+      [
+        '/api/v1/ml/metadata',
+        '/api/v1/ml/evaluation/summary',
+        '/api/v1/ml/evaluation/monthly',
+      ].includes(path)
     )
   })
   expect(

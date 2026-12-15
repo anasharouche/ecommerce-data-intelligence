@@ -17,6 +17,8 @@ export async function installMlFixtures(page: Page) {
       await route.fulfill({ json: mlFixtures.metadata, headers })
     } else if (pathname === '/api/v1/ml/evaluation/summary') {
       await route.fulfill({ json: mlFixtures.summary, headers })
+    } else if (pathname === '/api/v1/ml/evaluation/monthly') {
+      await route.fulfill({ json: mlFixtures.monthly, headers })
     } else {
       await route.abort('blockedbyclient')
     }

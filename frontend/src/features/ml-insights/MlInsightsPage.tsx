@@ -3,7 +3,11 @@ import { ShieldCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import type { MLEvaluationSummaryResponse } from '@/api/contracts/types'
-import { mlMetadataQueryOptions, mlSummaryQueryOptions } from '@/api/query-options'
+import {
+  mlMetadataQueryOptions,
+  mlMonthlyQueryOptions,
+  mlSummaryQueryOptions,
+} from '@/api/query-options'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { LoadingSkeleton } from '@/components/feedback/LoadingSkeleton'
@@ -14,6 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatMonthLabel } from '@/lib/format'
 
 import { MlMetricCard } from './MlMetricCard'
+import { MlMonthlyEvaluations } from './MlMonthlyEvaluations'
 
 function EvidenceSection({
   title,
@@ -191,8 +196,10 @@ function EvaluationMetrics({
 export function MlInsightsPage() {
   const overview = useQuery(mlMetadataQueryOptions())
   const evaluation = useQuery(mlSummaryQueryOptions())
+  const monthly = useQuery(mlMonthlyQueryOptions())
   const historical = overview.data?.data
   const summary = evaluation.data?.data.data
+  const months = monthly.data?.data.data
 
   return (
     <>
@@ -255,6 +262,15 @@ export function MlInsightsPage() {
           onRefresh={() => void evaluation.refetch()}
         >
           {summary ? <EvaluationMetrics summary={summary} /> : null}
+        </EvidenceSection>
+        <EvidenceSection
+          title="Monthly evaluations"
+          pending={monthly.isPending}
+          fetching={monthly.isFetching}
+          error={monthly.error}
+          onRefresh={() => void monthly.refetch()}
+        >
+          {months?.length ? <MlMonthlyEvaluations months={months} /> : null}
         </EvidenceSection>
       </div>
     </>

@@ -5,11 +5,14 @@ import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
 
 import { createApiQueryClient } from '@/api/query-client'
+import { apiKeys } from '@/api/query-keys'
+import { ThemeProvider } from '@/app/theme/ThemeProvider'
 import { mlFixtures } from '@/test/api-fixtures'
 import { server } from '@/test/server'
 
 import { MlInsightsPage } from './MlInsightsPage'
 import { MlMetricCard } from './MlMetricCard'
+import { displayMonthlyValue } from './monthly-values'
 
 const mlBase = 'http://127.0.0.1:8000/api/v1/ml'
 const testUnavailable = () =>
@@ -35,20 +38,29 @@ function successfulHandlers() {
       requests.push('summary')
       return HttpResponse.json(mlFixtures.summary)
     }),
+    http.get(`${mlBase}/evaluation/monthly`, () => {
+      requests.push('monthly')
+      return HttpResponse.json(mlFixtures.monthly)
+    }),
   )
   return requests
 }
 
 function renderPage() {
   const client = createApiQueryClient()
-  return render(
-    <QueryClientProvider client={client}>
-      <MlInsightsPage />
-    </QueryClientProvider>,
-  )
+  return {
+    client,
+    ...render(
+      <QueryClientProvider client={client}>
+        <ThemeProvider>
+          <MlInsightsPage />
+        </ThemeProvider>
+      </QueryClientProvider>,
+    ),
+  }
 }
 
-it('renders the historical overview and each summary metric using only two resources', async () => {
+it('renders the historical overview and each summary metric using only the authorized resources', async () => {
   const requests = successfulHandlers()
   renderPage()
 
@@ -79,7 +91,8 @@ it('renders the historical overview and each summary metric using only two resou
   ]) {
     expect(within(screen.getByLabelText(label!)).getByText(value!)).toBeVisible()
   }
-  expect(requests.sort()).toEqual(['metadata', 'summary'])
+  await screen.findByRole('table', { name: 'Monthly historical evaluation metrics' })
+  expect(requests.sort()).toEqual(['metadata', 'monthly', 'summary'])
 })
 
 it('preserves zero, missing values, and precision in reusable cards without inventing API values', () => {
@@ -152,23 +165,27 @@ it('keeps valid stale metrics after a failed refresh without refetching metadata
   await user.click(screen.getByRole('button', { name: 'Refresh Evaluation metrics' }))
   expect(await screen.findByText('Refresh failed')).toBeVisible()
   expect(screen.getByLabelText('Average precision')).toBeVisible()
-  expect(requests.sort()).toEqual(['metadata', 'summary'])
+  expect(requests.sort()).toEqual(['metadata', 'monthly', 'summary'])
   expect(failedRequests).toBe(2)
 })
 
-it('shows independent loading and cancels both in-flight requests on unmount', async () => {
+it('shows independent loading and cancels all in-flight requests on unmount', async () => {
   const signals: AbortSignal[] = []
   let release!: () => void
   const held = new Promise<void>((resolve) => {
     release = resolve
   })
   server.use(
-    ...(['metadata', 'evaluation/summary'] as const).map((path) =>
+    ...(['metadata', 'evaluation/summary', 'evaluation/monthly'] as const).map((path) =>
       http.get(`${mlBase}/${path}`, async ({ request }) => {
         signals.push(request.signal)
         await held
         return HttpResponse.json(
-          path === 'metadata' ? mlFixtures.metadata : mlFixtures.summary,
+          path === 'metadata'
+            ? mlFixtures.metadata
+            : path === 'evaluation/summary'
+              ? mlFixtures.summary
+              : mlFixtures.monthly,
         )
       }),
     ),
@@ -181,10 +198,128 @@ it('shows independent loading and cancels both in-flight requests on unmount', a
     expect(
       screen.getByRole('status', { name: 'Loading Evaluation metrics' }),
     ).toBeVisible()
-    await waitFor(() => expect(signals).toHaveLength(2))
+    expect(
+      screen.getByRole('status', { name: 'Loading Monthly evaluations' }),
+    ).toBeVisible()
+    await waitFor(() => expect(signals).toHaveLength(3))
     page.unmount()
     await waitFor(() => expect(signals.every((signal) => signal.aborted)).toBe(true))
   } finally {
     release()
   }
+})
+
+it('renders four chronological rows with exact metrics and no periodic monthly refresh', async () => {
+  successfulHandlers()
+  server.use(
+    http.get(`${mlBase}/evaluation/monthly`, () =>
+      HttpResponse.json({
+        ...mlFixtures.monthly,
+        data: mlFixtures.monthly.data.map((row, index) =>
+          index === 0
+            ? {
+                ...row,
+                total_orders: 12_345,
+                delayed_orders: 0,
+                prevalence: 0.00123456,
+                average_precision: 0.123456,
+                top_10_percent: { ...row.top_10_percent, lift: 2.123456 },
+              }
+            : row,
+        ),
+      }),
+    ),
+  )
+  const { client } = renderPage()
+  const table = within(
+    await screen.findByRole('table', { name: 'Monthly historical evaluation metrics' }),
+  )
+  expect(table.getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual([
+    '2018-05',
+    '2018-06',
+    '2018-07',
+    '2018-08',
+  ])
+  const first = within(table.getAllByRole('row')[1]!)
+  expect(first.getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+    '12,345',
+    '0',
+    '0.123456%',
+    '0.123456',
+    '0.6',
+    '0.1',
+    '0.1',
+    '1',
+    '1',
+    '100%',
+    '100%',
+    '2.123456×',
+  ])
+  expect(
+    client.getQueryCache().find({ queryKey: apiKeys.ml.monthly(), exact: true })
+      ?.options,
+  ).toMatchObject({ refetchInterval: false })
+  expect(displayMonthlyValue(null, 'percent')).toBe('Not available')
+  expect(displayMonthlyValue(undefined, 'lift')).toBe('Not available')
+  expect(displayMonthlyValue(0, 'percent')).toBe('0%')
+})
+
+it.each([
+  ['empty', []],
+  ['null metric', mlFixtures.monthly.data.map((row) => ({ ...row, prevalence: null }))],
+  [
+    'missing metric',
+    mlFixtures.monthly.data.map((row) => ({ ...row, roc_auc: undefined })),
+  ],
+])(
+  'rejects %s monthly data without hiding the overview or scientific restrictions',
+  async (_name, data) => {
+    successfulHandlers()
+    server.use(
+      http.get(`${mlBase}/evaluation/monthly`, () =>
+        HttpResponse.json({ ...mlFixtures.monthly, data }),
+      ),
+    )
+    renderPage()
+    expect(
+      await screen.findByText('The response did not match the approved API contract.'),
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('table', { name: 'Monthly historical evaluation metrics' }),
+    ).not.toBeInTheDocument()
+    expect(
+      await screen.findByText(mlFixtures.metadata.data.model.version),
+    ).toBeVisible()
+    expect(screen.getByText('Production Readiness: NO-GO')).toBeVisible()
+    expect(screen.getByText('Generalization: NO-GO')).toBeVisible()
+  },
+)
+
+it('retains the monthly table when an HTTP refresh fails and leaves other queries alone', async () => {
+  const requests = successfulHandlers()
+  const user = userEvent.setup()
+  renderPage()
+  const table = await screen.findByRole('table', {
+    name: 'Monthly historical evaluation metrics',
+  })
+  expect(await screen.findByLabelText('Average precision')).toBeVisible()
+  expect(await screen.findByText(mlFixtures.metadata.data.model.version)).toBeVisible()
+  server.use(
+    http.get(`${mlBase}/evaluation/monthly`, () =>
+      HttpResponse.json(
+        {
+          error: {
+            code: 'HTTP_500',
+            message: 'Synthetic monthly failure',
+            request_id: 'test-monthly',
+          },
+        },
+        { status: 500 },
+      ),
+    ),
+  )
+  await user.click(screen.getByRole('button', { name: 'Refresh Monthly evaluations' }))
+  expect(await screen.findByText('Refresh failed')).toBeVisible()
+  expect(table).toBeVisible()
+  expect(requests.sort()).toEqual(['metadata', 'monthly', 'summary'])
 })

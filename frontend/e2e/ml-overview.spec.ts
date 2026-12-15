@@ -10,7 +10,7 @@ const screenshots = join(
   process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Temp') : tmpdir(),
   'phase_7_6_analytics',
   'screenshots',
-  'mission-7-7-c',
+  'mission-7-7-d',
 )
 mkdirSync(screenshots, { recursive: true })
 
@@ -51,6 +51,19 @@ for (const [width, theme] of [
     await expect(page.getByText('Production Readiness: NO-GO')).toBeVisible()
     await expect(page.getByText('Generalization: NO-GO')).toBeVisible()
     await expect(page.getByText('Historical experimental evidence only')).toBeVisible()
+    const monthlyTable = page.getByRole('table', {
+      name: 'Monthly historical evaluation metrics',
+    })
+    await expect(monthlyTable.getByRole('rowheader')).toHaveText([
+      '2018-05',
+      '2018-06',
+      '2018-07',
+      '2018-08',
+    ])
+    const prevalence = page.getByTestId('ml-monthly-prevalence')
+    const lift = page.getByTestId('ml-monthly-lift')
+    await expect(prevalence.locator('canvas').first()).toBeVisible()
+    await expect(lift.locator('canvas').first()).toBeVisible()
     if (theme === 'dark') await expect(page.locator('html')).toHaveClass(/dark/)
     else await expect(page.locator('html')).not.toHaveClass(/dark/)
     await expectNoOverflow(page)
@@ -72,6 +85,19 @@ for (const [width, theme] of [
     }
     await expect(refresh).toBeFocused()
     expect(await refresh.evaluate((node) => node.matches(':focus-visible'))).toBe(true)
+    const chartData = prevalence.locator('summary')
+    for (
+      let i = 0;
+      i < 8 && !(await chartData.evaluate((node) => node === document.activeElement));
+      i += 1
+    ) {
+      await page.keyboard.press('Tab')
+    }
+    await expect(chartData).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(prevalence.getByText('May 2018', { exact: true })).toBeVisible()
+    await expect(prevalence.getByText('10%', { exact: true })).toHaveCount(4)
+    await expect(lift.getByText('View chart data')).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
     if (width === 360) {
@@ -80,12 +106,14 @@ for (const [width, theme] of [
       })
       await expectNoOverflow(page)
       await expect(page.getByText('Production Readiness: NO-GO')).toBeVisible()
+      await expect(monthlyTable).toBeVisible()
       await page.screenshot({
         path: join(screenshots, 'ml-360-text-200.png'),
         fullPage: true,
       })
     }
     expect([...requests].sort()).toEqual([
+      'GET /api/v1/ml/evaluation/monthly',
       'GET /api/v1/ml/evaluation/summary',
       'GET /api/v1/ml/metadata',
     ])
