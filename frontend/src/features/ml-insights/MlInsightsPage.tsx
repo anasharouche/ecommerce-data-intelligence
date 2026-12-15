@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import type { MLEvaluationSummaryResponse } from '@/api/contracts/types'
 import {
+  mlLimitationsQueryOptions,
   mlMetadataQueryOptions,
   mlMonthlyQueryOptions,
   mlSummaryQueryOptions,
@@ -18,6 +19,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatMonthLabel } from '@/lib/format'
 
 import { MlMetricCard } from './MlMetricCard'
+import { MlExperimentMetadata } from './MlExperimentMetadata'
+import { MlGovernanceDecisions, MlPublishedNotices } from './MlGovernance'
 import { MlMonthlyEvaluations } from './MlMonthlyEvaluations'
 
 function EvidenceSection({
@@ -36,7 +39,7 @@ function EvidenceSection({
   children: ReactNode
 }) {
   return (
-    <Card className="min-w-0">
+    <Card className="min-w-0" role="region" aria-label={title}>
       <CardHeader>
         <CardTitle>
           <h2 className="text-lg">{title}</h2>
@@ -56,7 +59,12 @@ function EvidenceSection({
       </CardHeader>
       <CardContent className="space-y-4">
         {error ? (
-          <ErrorState error={error} stale={Boolean(children)} onRetry={onRefresh} />
+          <ErrorState
+            error={error}
+            stale={Boolean(children)}
+            onRetry={onRefresh}
+            tone="neutral"
+          />
         ) : null}
         {children ??
           (pending ? (
@@ -197,9 +205,11 @@ export function MlInsightsPage() {
   const overview = useQuery(mlMetadataQueryOptions())
   const evaluation = useQuery(mlSummaryQueryOptions())
   const monthly = useQuery(mlMonthlyQueryOptions())
+  const limitations = useQuery(mlLimitationsQueryOptions())
   const historical = overview.data?.data
   const summary = evaluation.data?.data.data
   const months = monthly.data?.data.data
+  const publication = limitations.data?.data
 
   return (
     <>
@@ -272,6 +282,29 @@ export function MlInsightsPage() {
         >
           {months?.length ? <MlMonthlyEvaluations months={months} /> : null}
         </EvidenceSection>
+        <EvidenceSection
+          title="Historical experiment metadata"
+          pending={overview.isPending}
+          fetching={overview.isFetching}
+          error={overview.error}
+          onRefresh={() => void overview.refetch()}
+        >
+          {historical ? (
+            <MlExperimentMetadata report={historical} period={summary?.period} />
+          ) : null}
+        </EvidenceSection>
+        <section aria-labelledby="ml-governance-heading" className="space-y-4">
+          <MlGovernanceDecisions governance={publication?.meta.governance} />
+          <EvidenceSection
+            title="Published limitations and warnings"
+            pending={limitations.isPending}
+            fetching={limitations.isFetching}
+            error={limitations.error}
+            onRefresh={() => void limitations.refetch()}
+          >
+            {publication ? <MlPublishedNotices report={publication} /> : null}
+          </EvidenceSection>
+        </section>
       </div>
     </>
   )

@@ -10,7 +10,7 @@ const screenshots = join(
   process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Temp') : tmpdir(),
   'phase_7_6_analytics',
   'screenshots',
-  'mission-7-7-d',
+  'mission-7-7-e',
 )
 mkdirSync(screenshots, { recursive: true })
 
@@ -46,7 +46,18 @@ for (const [width, theme] of [
     await expect(
       page.getByRole('heading', { name: 'Historical ML Insights' }),
     ).toBeVisible()
-    await expect(page.getByText('strict_v1_logistic_top10_v1')).toBeVisible()
+    await expect(
+      page
+        .getByRole('region', { name: 'Historical overview' })
+        .getByText('strict_v1_logistic_top10_v1'),
+    ).toBeVisible()
+    const metadata = page.getByRole('region', {
+      name: 'Historical experiment metadata',
+    })
+    const governance = page.getByRole('region', { name: 'ML Governance & Limitations' })
+    await expect(metadata.getByText('LogisticRegression')).toBeVisible()
+    await expect(metadata.getByText('2018-05-01 – 2018-09-01')).toBeVisible()
+    await expect(governance.getByText('Synthetic holdout prohibition.')).toBeVisible()
     await expect(page.getByText('2.500000×', { exact: false })).toBeVisible()
     await expect(page.getByText('Production Readiness: NO-GO')).toBeVisible()
     await expect(page.getByText('Generalization: NO-GO')).toBeVisible()
@@ -98,6 +109,23 @@ for (const [width, theme] of [
     await expect(prevalence.getByText('May 2018', { exact: true })).toBeVisible()
     await expect(prevalence.getByText('10%', { exact: true })).toHaveCount(4)
     await expect(lift.getByText('View chart data')).toBeVisible()
+    const featureDetails = metadata.getByText(
+      'Feature contract and published provenance',
+    )
+    for (
+      let i = 0;
+      i < 10 &&
+      !(await featureDetails.evaluate((node) => node === document.activeElement));
+      i += 1
+    ) {
+      await page.keyboard.press('Tab')
+    }
+    await expect(featureDetails).toBeFocused()
+    expect(
+      await featureDetails.evaluate((node) => node.matches(':focus-visible')),
+    ).toBe(true)
+    await page.keyboard.press('Enter')
+    await expect(metadata.getByText('customer_latitude')).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
     if (width === 360) {
@@ -107,6 +135,10 @@ for (const [width, theme] of [
       await expectNoOverflow(page)
       await expect(page.getByText('Production Readiness: NO-GO')).toBeVisible()
       await expect(monthlyTable).toBeVisible()
+      await expect(
+        governance.getByRole('heading', { name: 'ML Governance & Limitations' }),
+      ).toBeVisible()
+      await expect(metadata.getByText('customer_latitude')).toBeVisible()
       await page.screenshot({
         path: join(screenshots, 'ml-360-text-200.png'),
         fullPage: true,
@@ -115,7 +147,85 @@ for (const [width, theme] of [
     expect([...requests].sort()).toEqual([
       'GET /api/v1/ml/evaluation/monthly',
       'GET /api/v1/ml/evaluation/summary',
+      'GET /api/v1/ml/limitations',
       'GET /api/v1/ml/metadata',
     ])
   })
 }
+
+async function blockUnmockedApi(page: Page) {
+  await page.route(
+    (url) => url.port === '8000' || url.pathname.startsWith('/api/'),
+    (route) => route.abort('blockedbyclient'),
+  )
+}
+
+const syntheticFailure = {
+  status: 500,
+  headers: { 'Access-Control-Allow-Origin': '*' },
+  json: {
+    error: {
+      code: 'HTTP_500',
+      message: 'Synthetic failure',
+      request_id: 'ml-e-failure',
+    },
+  },
+}
+
+test('keeps governance readable with the ML API unavailable', async ({ page }) => {
+  await blockUnmockedApi(page)
+  await page.route('http://127.0.0.1:8000/api/v1/ml/**', (route) =>
+    route.fulfill(syntheticFailure),
+  )
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 360, height: 900 })
+  await page.goto('/ml-insights')
+  const governance = page.getByRole('region', { name: 'ML Governance & Limitations' })
+  const metadata = page.getByRole('region', { name: 'Historical experiment metadata' })
+  await expect(metadata.getByText('Data unavailable')).toBeVisible()
+  await expect(governance.getByText('Data unavailable')).toBeVisible()
+  await expect(governance.getByText('NO-GO', { exact: true })).toHaveCount(2)
+  await expect(page.getByText('Generalization: NO-GO')).toBeVisible()
+  await expect(page.getByText('Production Readiness: NO-GO')).toBeVisible()
+  await expectNoOverflow(page)
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await page.screenshot({
+    path: join(screenshots, 'ml-360-unavailable.png'),
+    fullPage: true,
+  })
+})
+
+test('retains metadata and notices on failed manual revalidation', async ({ page }) => {
+  await blockUnmockedApi(page)
+  await installMlFixtures(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1024, height: 900 })
+  await page.goto('/ml-insights')
+  const metadata = page.getByRole('region', { name: 'Historical experiment metadata' })
+  const notices = page.getByRole('region', {
+    name: 'Published limitations and warnings',
+  })
+  await expect(metadata.getByText('LogisticRegression')).toBeVisible()
+  await expect(notices.getByText('Synthetic holdout prohibition.')).toBeVisible()
+
+  await page.route('http://127.0.0.1:8000/api/v1/ml/metadata', (route) =>
+    route.fulfill(syntheticFailure),
+  )
+  await page.route('http://127.0.0.1:8000/api/v1/ml/limitations', (route) =>
+    route.fulfill(syntheticFailure),
+  )
+  await metadata.getByRole('button', { name: /Refresh Historical experiment/ }).click()
+  await expect(metadata.getByText('Refresh failed')).toBeVisible()
+  await expect(metadata.getByText('LogisticRegression')).toBeVisible()
+  await notices.getByRole('button', { name: /Refresh Published limitations/ }).click()
+  await expect(notices.getByText('Refresh failed')).toBeVisible()
+  await expect(notices.getByText('Synthetic holdout prohibition.')).toBeVisible()
+  await expect(page.getByText('Generalization: NO-GO')).toBeVisible()
+  await expect(page.getByText('Production Readiness: NO-GO')).toBeVisible()
+  await expectNoOverflow(page)
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await page.screenshot({
+    path: join(screenshots, 'ml-1024-stale.png'),
+    fullPage: true,
+  })
+})

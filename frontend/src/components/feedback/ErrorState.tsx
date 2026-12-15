@@ -10,6 +10,7 @@ interface ErrorStateProps {
   error: unknown
   onRetry?: (() => void) | undefined
   stale?: boolean
+  tone?: 'neutral' | 'destructive'
 }
 
 const messages = {
@@ -21,7 +22,12 @@ const messages = {
   'invalid-response': 'The API returned an unreadable response.',
 } as const
 
-export function ErrorState({ error, onRetry, stale = false }: ErrorStateProps) {
+export function ErrorState({
+  error,
+  onRetry,
+  stale = false,
+  tone = 'destructive',
+}: ErrorStateProps) {
   if (isApiClientError(error) && error.kind === 'cancelled') return null
 
   const clientError = isApiClientError(error) ? error : null
@@ -32,7 +38,7 @@ export function ErrorState({ error, onRetry, stale = false }: ErrorStateProps) {
   const requestId = clientError?.requestId ?? clientError?.headerRequestId
 
   return (
-    <Alert variant="destructive" className="gap-2">
+    <Alert variant={tone === 'neutral' ? 'default' : 'destructive'} className="gap-2">
       <AlertTriangle aria-hidden="true" />
       <AlertTitle>{stale ? 'Refresh failed' : 'Data unavailable'}</AlertTitle>
       <AlertDescription className="space-y-3">

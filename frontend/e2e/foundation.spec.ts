@@ -54,6 +54,7 @@ test.afterEach(async ({ page }) => {
         '/api/v1/ml/metadata',
         '/api/v1/ml/evaluation/summary',
         '/api/v1/ml/evaluation/monthly',
+        '/api/v1/ml/limitations',
       ].includes(path)
     )
   })

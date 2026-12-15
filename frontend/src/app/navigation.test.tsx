@@ -19,6 +19,9 @@ function installMlHandlers() {
     http.get(`${apiBase}/api/v1/ml/evaluation/monthly`, () =>
       HttpResponse.json(mlFixtures.monthly),
     ),
+    http.get(`${apiBase}/api/v1/ml/limitations`, () =>
+      HttpResponse.json(mlFixtures.limitations),
+    ),
   )
 }
 

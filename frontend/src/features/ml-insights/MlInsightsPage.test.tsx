@@ -42,6 +42,10 @@ function successfulHandlers() {
       requests.push('monthly')
       return HttpResponse.json(mlFixtures.monthly)
     }),
+    http.get(`${mlBase}/limitations`, () => {
+      requests.push('limitations')
+      return HttpResponse.json(mlFixtures.limitations)
+    }),
   )
   return requests
 }
@@ -60,12 +64,21 @@ function renderPage() {
   }
 }
 
+const overviewRegion = () =>
+  within(screen.getByRole('region', { name: 'Historical overview' }))
+const metadataRegion = () =>
+  within(screen.getByRole('region', { name: 'Historical experiment metadata' }))
+const limitationsRegion = () =>
+  within(screen.getByRole('region', { name: 'Published limitations and warnings' }))
+
 it('renders the historical overview and each summary metric using only the authorized resources', async () => {
   const requests = successfulHandlers()
   renderPage()
 
-  expect(await screen.findByText(mlFixtures.metadata.data.model.version)).toBeVisible()
-  expect(screen.getByText('GO — historical procedure only')).toBeVisible()
+  expect(
+    await overviewRegion().findByText(mlFixtures.metadata.data.model.version),
+  ).toBeVisible()
+  expect(overviewRegion().getByText('GO — historical procedure only')).toBeVisible()
   expect(await screen.findByText(/May 2018 – Aug 2018/)).toBeVisible()
   expect(screen.getByText('Historical experimental evidence only')).toBeVisible()
   expect(screen.getByText('Production Readiness: NO-GO')).toBeVisible()
@@ -92,7 +105,8 @@ it('renders the historical overview and each summary metric using only the autho
     expect(within(screen.getByLabelText(label!)).getByText(value!)).toBeVisible()
   }
   await screen.findByRole('table', { name: 'Monthly historical evaluation metrics' })
-  expect(requests.sort()).toEqual(['metadata', 'monthly', 'summary'])
+  await limitationsRegion().findByText('Synthetic holdout prohibition.')
+  expect(requests.sort()).toEqual(['limitations', 'metadata', 'monthly', 'summary'])
 })
 
 it('preserves zero, missing values, and precision in reusable cards without inventing API values', () => {
@@ -131,12 +145,16 @@ it.each([
     )
     renderPage()
     expect(
-      await screen.findByText(mlFixtures.metadata.data.model.version),
+      await overviewRegion().findByText(mlFixtures.metadata.data.model.version),
     ).toBeVisible()
     expect(
       await screen.findByText('The response did not match the approved API contract.'),
     ).toBeVisible()
     expect(screen.queryByLabelText('Average precision')).not.toBeInTheDocument()
+    expect(await metadataRegion().findByText('Not available')).toBeVisible()
+    expect(
+      metadataRegion().queryByText('2018-05-01 – 2018-09-01'),
+    ).not.toBeInTheDocument()
   },
 )
 
@@ -145,7 +163,7 @@ it('displays metrics when the overview request fails', async () => {
   server.use(http.get(`${mlBase}/metadata`, testUnavailable))
   renderPage()
   expect(await screen.findByLabelText('Average precision')).toBeVisible()
-  expect(await screen.findByText('Data unavailable')).toBeVisible()
+  expect(await overviewRegion().findByText('Data unavailable')).toBeVisible()
   expect(screen.getByText('Historical experimental evidence only')).toBeVisible()
 })
 
@@ -154,7 +172,9 @@ it('keeps valid stale metrics after a failed refresh without refetching metadata
   const user = userEvent.setup()
   renderPage()
   expect(await screen.findByLabelText('Average precision')).toBeVisible()
-  expect(await screen.findByText(mlFixtures.metadata.data.model.version)).toBeVisible()
+  expect(
+    await overviewRegion().findByText(mlFixtures.metadata.data.model.version),
+  ).toBeVisible()
   let failedRequests = 0
   server.use(
     http.get(`${mlBase}/evaluation/summary`, () => {
@@ -165,7 +185,7 @@ it('keeps valid stale metrics after a failed refresh without refetching metadata
   await user.click(screen.getByRole('button', { name: 'Refresh Evaluation metrics' }))
   expect(await screen.findByText('Refresh failed')).toBeVisible()
   expect(screen.getByLabelText('Average precision')).toBeVisible()
-  expect(requests.sort()).toEqual(['metadata', 'monthly', 'summary'])
+  expect(requests.sort()).toEqual(['limitations', 'metadata', 'monthly', 'summary'])
   expect(failedRequests).toBe(2)
 })
 
@@ -176,7 +196,9 @@ it('shows independent loading and cancels all in-flight requests on unmount', as
     release = resolve
   })
   server.use(
-    ...(['metadata', 'evaluation/summary', 'evaluation/monthly'] as const).map((path) =>
+    ...(
+      ['metadata', 'evaluation/summary', 'evaluation/monthly', 'limitations'] as const
+    ).map((path) =>
       http.get(`${mlBase}/${path}`, async ({ request }) => {
         signals.push(request.signal)
         await held
@@ -185,7 +207,9 @@ it('shows independent loading and cancels all in-flight requests on unmount', as
             ? mlFixtures.metadata
             : path === 'evaluation/summary'
               ? mlFixtures.summary
-              : mlFixtures.monthly,
+              : path === 'evaluation/monthly'
+                ? mlFixtures.monthly
+                : mlFixtures.limitations,
         )
       }),
     ),
@@ -201,7 +225,7 @@ it('shows independent loading and cancels all in-flight requests on unmount', as
     expect(
       screen.getByRole('status', { name: 'Loading Monthly evaluations' }),
     ).toBeVisible()
-    await waitFor(() => expect(signals).toHaveLength(3))
+    await waitFor(() => expect(signals).toHaveLength(4))
     page.unmount()
     await waitFor(() => expect(signals.every((signal) => signal.aborted)).toBe(true))
   } finally {
@@ -288,7 +312,7 @@ it.each([
       screen.queryByRole('table', { name: 'Monthly historical evaluation metrics' }),
     ).not.toBeInTheDocument()
     expect(
-      await screen.findByText(mlFixtures.metadata.data.model.version),
+      await overviewRegion().findByText(mlFixtures.metadata.data.model.version),
     ).toBeVisible()
     expect(screen.getByText('Production Readiness: NO-GO')).toBeVisible()
     expect(screen.getByText('Generalization: NO-GO')).toBeVisible()
@@ -303,7 +327,9 @@ it('retains the monthly table when an HTTP refresh fails and leaves other querie
     name: 'Monthly historical evaluation metrics',
   })
   expect(await screen.findByLabelText('Average precision')).toBeVisible()
-  expect(await screen.findByText(mlFixtures.metadata.data.model.version)).toBeVisible()
+  expect(
+    await overviewRegion().findByText(mlFixtures.metadata.data.model.version),
+  ).toBeVisible()
   server.use(
     http.get(`${mlBase}/evaluation/monthly`, () =>
       HttpResponse.json(
@@ -321,5 +347,141 @@ it('retains the monthly table when an HTTP refresh fails and leaves other querie
   await user.click(screen.getByRole('button', { name: 'Refresh Monthly evaluations' }))
   expect(await screen.findByText('Refresh failed')).toBeVisible()
   expect(table).toBeVisible()
-  expect(requests.sort()).toEqual(['metadata', 'monthly', 'summary'])
+  expect(requests.sort()).toEqual(['limitations', 'metadata', 'monthly', 'summary'])
+})
+
+it('shows the published metadata, populated fields and canonical notices without inventing a dataset name', async () => {
+  const requests = successfulHandlers()
+  const user = userEvent.setup()
+  renderPage()
+  const metadata = metadataRegion()
+  expect(await metadata.findByText('LogisticRegression')).toBeVisible()
+  expect(metadata.getByText('strict_v1.0.0')).toBeVisible()
+  expect(await metadata.findByText('2018-05-01 – 2018-09-01')).toBeVisible()
+  expect(metadata.queryByText('Dataset name')).not.toBeInTheDocument()
+  await user.click(metadata.getByText('Objective, populations and historical policy'))
+  expect(metadata.getByText('Excluded orders').closest('div')).toHaveTextContent('0')
+  await user.click(metadata.getByText('Feature contract and published provenance'))
+  expect(metadata.getByText('customer_latitude').closest('li')).toHaveTextContent(
+    'Float64 · Nullable',
+  )
+  const notices = limitationsRegion()
+  expect(await notices.findByText('Synthetic holdout prohibition.')).toBeVisible()
+  await user.click(notices.getByText('Canonical warnings'))
+  expect(
+    notices.getByText(mlFixtures.limitations.meta.warnings[0]!.message),
+  ).toBeVisible()
+  expect(requests.sort()).toEqual(['limitations', 'metadata', 'monthly', 'summary'])
+})
+
+it.each([{ algorithm: undefined }, { algorithm: null }])(
+  'rejects an absent or null required metadata property while leaving governance visible: %j',
+  async (modelOverride) => {
+    successfulHandlers()
+    const fixture = mlFixtures.metadata
+    server.use(
+      http.get(`${mlBase}/metadata`, () =>
+        HttpResponse.json({
+          ...fixture,
+          data: { ...fixture.data, model: { ...fixture.data.model, ...modelOverride } },
+        }),
+      ),
+    )
+    renderPage()
+    expect(
+      await metadataRegion().findByText(
+        'The response did not match the approved API contract.',
+      ),
+    ).toBeVisible()
+    expect(metadataRegion().queryByText('Algorithm')).not.toBeInTheDocument()
+    expect(
+      await limitationsRegion().findByText('Synthetic holdout prohibition.'),
+    ).toBeVisible()
+    expect(screen.getByText('Generalization: NO-GO')).toBeVisible()
+  },
+)
+
+it('shows all six restrictions when the API fails and keeps the errors local', async () => {
+  server.use(
+    http.get(`${mlBase}/*`, () =>
+      HttpResponse.json(
+        {
+          error: {
+            code: 'HTTP_500',
+            message: 'Synthetic outage',
+            request_id: 'offline',
+          },
+        },
+        { status: 500 },
+      ),
+    ),
+  )
+  renderPage()
+  expect(await metadataRegion().findByText('Data unavailable')).toBeVisible()
+  expect(await limitationsRegion().findByText('Data unavailable')).toBeVisible()
+  const governance = within(
+    screen.getByRole('region', { name: 'ML Governance & Limitations' }),
+  )
+  for (const [label, value] of [
+    ['Generalization', 'NO-GO'],
+    ['Production Readiness', 'NO-GO'],
+    ['Experimental evaluation', 'GO — historical procedure only'],
+    ['Final holdout', 'Locked'],
+    ['Inference', 'Disabled'],
+    ['Operational use', 'Prohibited'],
+  ] as const) {
+    expect(
+      governance.getByText(label, { exact: true }).closest('div'),
+    ).toHaveTextContent(value)
+  }
+})
+
+it('keeps each last verified response visible after its own refresh fails', async () => {
+  const requests = successfulHandlers()
+  const user = userEvent.setup()
+  renderPage()
+  expect(await metadataRegion().findByText('LogisticRegression')).toBeVisible()
+  expect(
+    await limitationsRegion().findByText('Synthetic holdout prohibition.'),
+  ).toBeVisible()
+  let metadataFailures = 0
+  let limitationsFailures = 0
+  const failure = () =>
+    HttpResponse.json(
+      {
+        error: {
+          code: 'HTTP_500',
+          message: 'Synthetic refresh failure',
+          request_id: 'stale',
+        },
+      },
+      { status: 500 },
+    )
+  server.use(
+    http.get(`${mlBase}/metadata`, () => {
+      metadataFailures += 1
+      return failure()
+    }),
+    http.get(`${mlBase}/limitations`, () => {
+      limitationsFailures += 1
+      return failure()
+    }),
+  )
+  await user.click(
+    metadataRegion().getByRole('button', { name: /Refresh Historical experiment/ }),
+  )
+  expect(await metadataRegion().findByText('Refresh failed')).toBeVisible()
+  expect(metadataRegion().getByText('LogisticRegression')).toBeVisible()
+  expect(
+    overviewRegion().getByText(mlFixtures.metadata.data.model.version),
+  ).toBeVisible()
+  expect(limitationsFailures).toBe(0)
+  await user.click(
+    limitationsRegion().getByRole('button', { name: /Refresh Published limitations/ }),
+  )
+  expect(await limitationsRegion().findByText('Refresh failed')).toBeVisible()
+  expect(limitationsRegion().getByText('Synthetic holdout prohibition.')).toBeVisible()
+  expect(metadataFailures).toBe(1)
+  expect(limitationsFailures).toBe(1)
+  expect(requests.sort()).toEqual(['limitations', 'metadata', 'monthly', 'summary'])
 })
