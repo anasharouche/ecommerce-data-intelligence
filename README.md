@@ -1,10 +1,12 @@
 # E-Commerce Data Intelligence Platform
 
-> End-to-End Data Engineering, Analytics, Business Intelligence, Machine Learning & APIs.
+> End-to-End Data Engineering, Analytics, Business Intelligence, Machine Learning, APIs and React dashboards.
 
-This portfolio project turns the public Brazilian Olist e-commerce dataset into a documented data intelligence platform: raw CSV files are profiled, transformed into typed Parquet datasets, loaded into a PostgreSQL dimensional warehouse, exposed through validated SQL views, Power BI dashboards, and read-only FastAPI APIs, and used in an experimental delivery-delay modeling study.
+This portfolio project turns the public Brazilian Olist e-commerce dataset into a documented data intelligence platform: raw CSV files are profiled, transformed into typed Parquet datasets, loaded into a PostgreSQL dimensional warehouse, exposed through validated SQL views, Power BI dashboards, and a React interface backed by read-only FastAPI endpoints, and used in an experimental delivery-delay modeling study.
 
-Phases 1 through 5 are complete and published. Phase 6.1 architecture, Phase 6.2 backend foundation, Phase 6.3 Analytics API, and Phase 6.4 Historical ML Insights API are complete and published. The clean committed-tree API reproduction, minimal Python 3.12.10 environment, and snapshot portability gates passed for Phase 6.4 Commit B. The Machine Learning candidate did not demonstrate sufficient generalization and is **not ready for production**. The React interface is planned but has not started; orchestration, monitoring, and public deployment remain future work, and public deployment has not been validated.
+Phases 1 through 5 are complete and published. Phase 6.1 architecture, Phase 6.2 backend foundation, Phase 6.3 Analytics API, and Phase 6.4 Historical ML Insights API are complete and published. The clean committed-tree API reproduction, minimal Python 3.12.10 environment, and snapshot portability gates passed for Phase 6.4 Commit B. The Machine Learning candidate did not demonstrate sufficient generalization and is **not ready for production**. The React interface is implemented locally, with five Analytics pages, Historical ML Insights, and System Status. Phase 7.8 passed local acceptance. Phase 7 has not been published to GitHub. **Public deployment is not approved.** Orchestration and monitoring remain future work.
+
+For the local candidate, start with the [seven application pages](#phase-7--react-application), [API setup](#9-run-the-local-read-only-apis) and [frontend setup](#10-run-the-local-frontend). The published branch covers the earlier phases. Running the frontend requires a local revision that includes Phase 7.
 
 ## Table of Contents
 
@@ -20,14 +22,15 @@ Phases 1 through 5 are complete and published. Phase 6.1 architecture, Phase 6.2
 10. [Phase 4 — SQL Analytics & Power BI](#phase-4--sql-analytics--power-bi)
 11. [Phase 5 — Machine Learning](#phase-5--machine-learning)
 12. [Phase 6 — FastAPI Analytics and Historical ML Insights](#phase-6--fastapi-analytics-and-historical-ml-insights)
-13. [Key Business Metrics](#key-business-metrics)
-14. [Repository Structure](#repository-structure)
-15. [Getting Started](#getting-started)
-16. [Testing & Validation](#testing--validation)
-17. [Current Status & Roadmap](#current-status--roadmap)
-18. [Project Documentation](#project-documentation)
-19. [Maintaining This README](#maintaining-this-readme)
-20. [Conclusion](#conclusion)
+13. [Phase 7 — React Application](#phase-7--react-application)
+14. [Key Business Metrics](#key-business-metrics)
+15. [Repository Structure](#repository-structure)
+16. [Getting Started](#getting-started)
+17. [Testing & Validation](#testing--validation)
+18. [Current Status & Roadmap](#current-status--roadmap)
+19. [Project Documentation](#project-documentation)
+20. [Maintaining This README](#maintaining-this-readme)
+21. [Conclusion](#conclusion)
 
 ## Project Overview
 
@@ -38,11 +41,11 @@ This project uses those operational records to build a traceable decision-suppor
 - How reliable are the source data, identifiers, timestamps, and relationships?
 - How can the raw files be transformed without losing valid business events?
 - How should multiple business grains be modeled and reconciled in PostgreSQL?
-- How can commercial, seller, delivery, and customer-experience indicators be presented accurately in Power BI?
+- How can commercial, seller, delivery, and customer-experience indicators be presented accurately in Power BI and React?
 - Can delivery delays be ranked from information available at order creation, under strict temporal validation?
 - How can validated analytics be exposed safely through a typed, read-only HTTP API?
 
-The repository includes the code, tests, contracts, and documentation for the experimental ML study, the read-only Analytics API, and the locally validated Historical ML Insights API. Generated datasets and model artifacts remain local and are excluded from Git. The ML Insights API reads a frozen historical JSON publication resource; it does not load a trained model, perform inference, score orders, or trigger operational alerts.
+The repository includes the code, tests, contracts, and documentation for the experimental ML study, the read-only Analytics API, and the locally validated Historical ML Insights API and the React client. Generated datasets and model artifacts remain local and are excluded from Git. The ML Insights API reads a frozen historical JSON publication resource; it does not load a trained model, perform inference, score orders, or trigger operational alerts.
 
 ## Project Objectives
 
@@ -76,12 +79,13 @@ flowchart LR
     F --> L["FastAPI Analytics API<br/>read-only"]
     K --> P["Frozen historical JSON<br/>publication resource"]
     P --> O["FastAPI Historical ML Insights API<br/>read-only, no inference"]
-    L -. "planned" .-> M["React dashboards"]
-    O -. "planned" .-> M
+    L --> M["React dashboards<br/>local"]
+    O --> M
+    Q["FastAPI Health"] --> M
     B -. "planned" .-> N["Airflow orchestration<br/>and monitoring"]
 
     classDef planned fill:#f5f5f5,stroke:#777,stroke-dasharray:5 5;
-    class M,N planned;
+    class N planned;
 ```
 
 The layers deliberately remain separate. Staging preserves the ETL outputs, the `dw` schema stores atomic dimensional facts, and the `analytics` schema exposes purpose-built aggregates for Business Intelligence and the Analytics API. The analytics views have different grains and are not connected through unproven relationships in Power BI. The Historical ML Insights API follows a separate runtime path from a packaged, validated snapshot and has no runtime connection to a trained model artifact.
@@ -97,9 +101,11 @@ The layers deliberately remain separate. Staging preserves the ETL outputs, the 
 | Business Intelligence | Power BI Desktop, DAX, PBIP, PBIR, TMDL |
 | Machine Learning | scikit-learn, SciPy, joblib, temporal backtesting |
 | Backend API | FastAPI, Pydantic v2, SQLAlchemy 2.x Core, Psycopg 3, Uvicorn, HTTPX |
+| Frontend | React, TypeScript, Vite, TanStack Query, Zod, Decimal.js, Tailwind CSS, Apache ECharts |
+| Frontend testing | Vitest, Mock Service Worker (MSW), Playwright, Axe |
 | Version control | Git, GitHub |
 
-The repository does not currently implement Docker, Airflow, a CI/CD pipeline, React, or a production inference service. The implemented ML API is a historical publication interface, not a prediction service.
+The repository does not currently implement Docker, Airflow, a CI/CD pipeline, or a production inference service. The ML API publishes frozen historical aggregates.
 
 ## Dataset
 
@@ -134,7 +140,7 @@ Important source-data characteristics include missing delivery timestamps, spars
 | Phase 6.2 | FastAPI Backend Foundation | Completed | [Foundation report](docs/PHASE_6_2_BACKEND_FOUNDATION.md) |
 | Phase 6.3 | Read-Only Analytics API | Completed, validated, and published | [Analytics API validation](docs/PHASE_6_3_API_VALIDATION.md) |
 | Phase 6.4 | Historical ML Insights API | Completed, validated, and published | [ML Insights API report](docs/PHASE_6_4_ML_INSIGHTS_API.md) |
-| Phase 7 | React Dashboard | Planned | — |
+| Phase 7 | React Dashboard | Implemented and accepted locally, unpublished | [Run the local frontend](#10-run-the-local-frontend) |
 | Phase 8 | Orchestration & Monitoring | Planned | — |
 
 ## Phase 1 — Data Exploration
@@ -377,6 +383,26 @@ Phase 6.4 is complete and published through documentation commit `d361544b9cce79
 
 See the [Phase 6.3 Analytics API validation report](docs/PHASE_6_3_API_VALIDATION.md) and the [Phase 6.4 Historical ML Insights API report](docs/PHASE_6_4_ML_INSIGHTS_API.md).
 
+## Phase 7 — React Application
+
+The application opens at `/overview`. Routes load on demand. The browser validates API responses with Zod and caches each resource and parameter set separately. A failed refresh can leave the last successful data visible with a warning. A first request that fails has no cached values to display.
+
+| Page | Route | What to inspect |
+|---|---|---|
+| Executive Overview | `/overview` | Five global indicators, monthly sales and the top ten categories by sales |
+| Sales & Products | `/sales` | Item prices, freight, growth and order volumes, separate payments, category rankings by sales and items |
+| Seller Analytics | `/sellers` | Top ten by sales, a summary of the leading seller and a server-sorted table with search within the loaded page |
+| Delivery Analytics | `/delivery` | Purchase-month volumes, evaluated orders, delay and on-time rates, duration and signed differences from estimates |
+| Customer Experience | `/customers` | Reviews by sentiment, satisfaction and average score by review month, plus a descriptive comparison by delivery status |
+| Historical ML Insights | `/ml-insights` | Frozen experimental metrics, four monthly evaluations, metadata, warnings and limitations |
+| System Status | `/system-status` | Separate API liveness and PostgreSQL readiness checks |
+
+Month filters affect their own series. Global indicators and rankings keep their original scope. Delivery rates use evaluated orders. Satisfaction counts individual reviews. Combined rates use summed counts and remain unavailable when the denominator is zero. A negative delivery difference means an earlier arrival. Delivery groups support descriptive comparisons only.
+
+Category and seller tables use server-side sorting and pagination. CSV exports cover loaded rows only and respect the current seller search. Formula-like text is protected during export. Charts include accessible data alternatives with full identifiers and exact values. The interface supports keyboard navigation, light and dark themes, and the system preference.
+
+See the [Phase 7 report](docs/PHASE_7_FRONTEND.md) and [local acceptance evidence](docs/PHASE_7_8_LOCAL_ACCEPTANCE.md) in French.
+
 ## Key Business Metrics
 
 | Metric | Validated value | Definition |
@@ -401,7 +427,8 @@ Payment value is tracked separately from Total Sales. The project preserves this
 │   ├── interim/                    # Generated Parquet datasets; ignored by Git
 │   └── processed/                  # Generated analytical and ML data; ignored by Git
 ├── models/                         # Local ML artifacts and manifests; ignored by Git
-├── docs/                           # Technical reports for Phases 1–6.4
+├── docs/                           # Technical reports through Phase 7
+├── frontend/                       # React application, contracts and browser tests
 ├── notebooks/                      # Data exploration notebook
 ├── powerbi/
 │   ├── ecommerce_data_intelligence.pbip
@@ -431,11 +458,12 @@ Payment value is tracked separately from Total Sales. The project preserves this
 
 ## Getting Started
 
-The current workflow is manual and order-dependent. Run commands from the repository root.
+The data pipeline runs manually in the order shown below. Run commands from the repository root unless a step specifies another directory. If the warehouse and views are already validated, start at step 9 with an active Python environment and the local Phase 7 revision. Cloning the published repository alone does not reproduce this candidate.
 
 ### 1. Prerequisites
 
 - Git
+- Node.js 22.12 or later within 22.x and npm 11.x for the frontend
 - Python 3.12
 - PostgreSQL with the `psql` client
 - Power BI Desktop on Windows for the BI project
@@ -473,7 +501,7 @@ python -m tests.test_etl_integration
 
 Create the `ecommerce_dw` database and the `ecommerce_user` role manually using your PostgreSQL administration workflow. The repository does not provision server-level roles or databases.
 
-Create a local environment file and set your own credentials:
+For ETL only, create a local environment file if one does not already exist. Preserve any existing settings and configure your own credentials:
 
 ```powershell
 Copy-Item .env.example .env
@@ -543,7 +571,39 @@ python -m uvicorn src.api.main:app --host 127.0.0.1 --port 8000
 
 The OpenAPI documentation is available at `http://127.0.0.1:8000/docs`. Analytics requires the validated read-only PostgreSQL connection. Historical ML Insights uses the packaged frozen JSON resource and requires no dataset or trained model. Operational setup, secure session cleanup, security constraints, and validation evidence are documented in the [Phase 6.3 report](docs/PHASE_6_3_API_VALIDATION.md) and the [Phase 6.4 report](docs/PHASE_6_4_ML_INSIGHTS_API.md).
 
-The API-specific dependency set has not yet been validated in a newly created minimal environment or from a clean checkout. The commands above document the approved local workflow; they are not evidence of those pending reproducibility gates.
+The minimal Python 3.12.10 API environment and clean-tree reproduction were validated for Phase 6.4 Commit B. Use `/api/v1/health/live` to check the API process and `/api/v1/health/ready` to check the configured PostgreSQL connection. A readiness HTTP 503 can coexist with an operational API and available historical ML aggregates.
+
+### 10. Run the local frontend
+
+Use Node.js 22.12 or later in the 22.x series and npm 11.x. The candidate was validated with Node.js 22.15.0 and npm 11.16.0. From the repository root, run these commands in a second PowerShell terminal:
+
+```powershell
+Set-Location frontend
+npm ci
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:8000'
+npm run dev
+```
+
+Open [the local interface](http://127.0.0.1:5173), [System Status](http://127.0.0.1:5173/system-status), or [Historical ML Insights](http://127.0.0.1:5173/ml-insights). `VITE_API_BASE_URL` is a browser-visible origin and must contain no credentials. Restart Vite after changing it. The API's default CORS allowlist permits `http://127.0.0.1:5173` and `http://localhost:5173`. If CORS is explicitly configured, check that it includes the exact origin shown in the browser.
+
+For the five Analytics pages, use the read-only PostgreSQL connection described above. Historical ML Insights reads frozen results through four GET endpoints, under `/api/v1/ml`. Its Top 10% results are retrospective monthly simulations. Ranking scores are uncalibrated. The holdout remains locked, inference and operational use are disabled, and both Generalization and Production Readiness remain NO-GO.
+
+If the UI reports that the API is unreachable, check the FastAPI terminal and the liveness URL. If only readiness fails, verify the local read-only connection securely. If either configured port is occupied, identify the listener before restarting the intended process. Stop each server with Ctrl+C in its own terminal. Clear the temporary frontend setting with `Remove-Item Env:VITE_API_BASE_URL -ErrorAction SilentlyContinue`. In the API terminal, clear the temporary connection and integration-test variables using the [Phase 6.4 cleanup procedure](docs/PHASE_6_4_ML_INSIGHTS_API.md#17-utilisation-locale).
+
+### 11. Validate the local frontend
+
+Run the following from `frontend/`. The local release candidate was validated in an isolated copy with the lockfile and the current frontend working files, including tests. The command sequence verifies the contract, static checks, application tests, and build.
+
+```powershell
+npm run contracts:check
+npm run typecheck
+npm run lint
+npm run format:check
+npm run test
+npm run build
+```
+
+The candidate run passed 193 Vitest tests in 21 files and produced a local build in `frontend/dist/`. This test suite uses synthetic API responses. The real Historical ML Insights browser validation is tracked separately from the build and unit tests. Browser tests using test fixtures were validated in Phase 7.7.E with `npm run e2e`.
 
 ## Testing & Validation
 
@@ -597,6 +657,18 @@ PostgreSQL integration is explicitly opt-in. The validated Phase 6.3 run recorde
 
 After the Historical ML Insights integration, the Phase 6.4 offline API suite recorded **303 passed**, **1 PostgreSQL integration test skipped**, **0 failed**, and **0 pytest warnings**. The opt-in PostgreSQL test then recorded **1 passed** in a separate execution. Live validation covered all **13 GET endpoints**, **7 representative SQL/API comparisons**, **6 negative HTTP checks**, and the PostgreSQL identity and ACL gate. These results come from distinct recorded executions; they were not combined into one 304-test pytest run and were not rerun during the documentation update.
 
+### React application
+
+Phase 7.7.E passed 193 Vitest tests and 30 Chromium tests with synthetic responses. Phase 7.8.B separately verified the isolated build and 193 Vitest tests. Real browser checks covered all seven Analytics operations in Phase 7.6 and all four historical ML operations in Phase 7.8.B, including recovery after a real API outage. The latter campaign verified 56 successful ML responses. The browser checks included keyboard navigation, Axe, small screens and 200% text sizing. They do not establish WCAG certification or cross-browser coverage.
+
+To run the fixture-based browser suite, use `npm run e2e` from `frontend/` with the matching Playwright Chromium browser available. Keep these results separate from live API acceptance.
+
+### Security and delivery limits
+
+The local acceptance review confirmed loopback-only PostgreSQL listeners and authenticated read-only access to the seven approved views. The dedicated role retains the accepted local temporary-object privilege through `PUBLIC`. Configuration errors are sanitized to avoid exposing input values. Keep secrets out of browser configuration, logs and version control.
+
+Phase 7.8.B tested an isolated copy that included 20 then-uncommitted frontend paths. Reproduction from a clean checkout of the consolidated revision is pending. The shared chart chunk exceeded the indicative 500 kB build threshold (554.75 kB minified, 187.20 kB gzip). External network exposure, CORS and error correlation, recovery procedures and monitoring require a separate review before any public deployment decision.
+
 ## Current Status & Roadmap
 
 | Phase | Status | Main outcome |
@@ -610,10 +682,10 @@ After the Historical ML Insights integration, the Phase 6.4 offline API suite re
 | Phase 6.2 — Backend Foundation | Completed | FastAPI factory, configuration, lifecycle, health, errors, CORS, logging, and bounded database pool |
 | Phase 6.3 — Analytics API | Completed, validated, and published | Nine read-only Health and Analytics endpoints backed by seven validated views |
 | Phase 6.4 — Historical ML Insights API | Completed, validated, and published | Four read-only endpoints publishing a frozen historical JSON snapshot without inference |
-| Phase 7 — React Dashboard | Planned | Web-based analytical experience |
+| Phase 7 — React Dashboard | Implemented and accepted locally, unpublished | Five Analytics pages, System Status, and Historical ML Insights |
 | Phase 8 — Orchestration & Monitoring | Planned | Data orchestration, quality controls, and drift monitoring |
 
-Phase 5 is complete as an experiment, not as a production ML system. Its final decisions are: **Experimental Evaluation — GO**, **Generalization — NO-GO**, and **Production Readiness — NO-GO**. The Historical ML Insights API preserves those distinctions, exposes frozen aggregate evidence only, and may not present the candidate as a validated operational model. The planned React and TypeScript frontend may display this frozen evidence but must not perform inference or enable operational ML use. PostgreSQL analytics and Power BI remain complementary analytical interfaces; orchestration and monitoring remain future capabilities.
+Phase 5 completed a historical experiment. Its final decisions are **Experimental Evaluation — GO**, **Generalization — NO-GO**, and **Production Readiness — NO-GO**. The Historical ML Insights API and its React page display frozen aggregate evidence only. Inference and operational ML use are prohibited. PostgreSQL analytics and Power BI remain complementary analytical interfaces. Orchestration and monitoring remain future capabilities.
 
 ## Project Documentation
 
@@ -630,6 +702,14 @@ Phase 5 is complete as an experiment, not as a production ML system. Its final d
 - [Phase 6.2.1 — PostgreSQL Live Audit](docs/PHASE_6_2_1_POSTGRES_LIVE_AUDIT.md)
 - [Phase 6.3 — Analytics API Validation](docs/PHASE_6_3_API_VALIDATION.md)
 - [Phase 6.4 — Historical ML Insights API](docs/PHASE_6_4_ML_INSIGHTS_API.md)
+- [Phase 7 — Frontend Overview (French)](docs/PHASE_7_FRONTEND.md)
+- [Phase 7.4 — Application Foundation (French)](docs/PHASE_7_4_FRONTEND_FOUNDATION.md)
+- [Phase 7.5 — API Integration (French)](docs/PHASE_7_5_API_INTEGRATION.md)
+- [Phase 7.6 — Analytics Dashboards (French)](docs/PHASE_7_6_ANALYTICS_DASHBOARDS.md)
+- [Phase 7.7 — Historical ML Insights (French)](docs/PHASE_7_7_ML_INSIGHTS.md)
+- [Phase 7.8 — Local Acceptance (French)](docs/PHASE_7_8_LOCAL_ACCEPTANCE.md)
+- [Phase 7.8 — Architecture, API Contracts, and ML Governance (French)](docs/PHASE_7_8_ARCHITECTURE_API_GOUVERNANCE.md)
+- [Phase 7.8 — Local Operations and Handover Guide (French)](docs/PHASE_7_8_GUIDE_EXPLOITATION_LOCALE.md)
 
 ## Maintaining This README
 
@@ -646,4 +726,4 @@ This document is organized by independently maintainable project phases. After e
 
 This project demonstrates an end-to-end path from raw operational data to governed analytical products. It combines source-data investigation, maintainable Python transformations, Parquet persistence, transactional PostgreSQL loading, dimensional modeling, SQL reconciliation, semantic-model design, DAX, interactive Power BI reporting, a typed read-only Analytics API, and a separate Historical ML Insights API.
 
-Its central design principle is traceability: each KPI can be followed from an API response or dashboard measure through an analytics view and warehouse fact back to documented source-data and ETL rules, while each published ML result can be traced through a frozen JSON snapshot, versioned contract, temporal protocol, artifact manifest, and explicit decision. Future phases may add a React interface, orchestration, and monitoring, but they must not convert the Phase 5 candidate into an unvalidated production service.
+Its central design principle is traceability: each KPI can be followed from an API response or dashboard measure through an analytics view and warehouse fact back to documented source-data and ETL rules, while each published ML result can be traced through a frozen JSON snapshot, versioned contract, temporal protocol, artifact manifest, and explicit decision. The local React application brings these sources together while keeping analytics and historical evaluation separate. Future orchestration and monitoring work must preserve the prohibition on operational use of the Phase 5 candidate.
