@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 from enum import StrEnum
+from typing import Any
 from urllib.parse import urlparse
 
-from pydantic import Field, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
+from pydantic_core import PydanticCustomError
+from pydantic_settings import BaseSettings, SettingsConfigDict, SettingsError
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
@@ -18,6 +20,26 @@ DEFAULT_CORS_ORIGINS = (
 )
 
 API_DATABASE_USER = "ecommerce_api_readonly"
+
+_CONFIGURATION_MESSAGES = {
+    "cors_format": "CORS_ALLOWED_ORIGINS must be valid JSON or CSV",
+    "cors_list": "CORS_ALLOWED_ORIGINS JSON must be a list",
+    "cors_wildcard": "Wildcard CORS origins are not allowed",
+    "cors_origin": "CORS_ALLOWED_ORIGINS must contain valid HTTP or HTTPS origins",
+    "cors_components": "CORS origins must not contain paths, queries, or fragments",
+    "cors_duplicate": "CORS origins must be unique",
+    "api_prefix": "API_V1_PREFIX must start with one slash and have no trailing slash",
+    "log_level": "LOG_LEVEL is invalid",
+    "database_required": "DATABASE_URL is required in production",
+    "database_url": "DATABASE_URL is not a valid SQLAlchemy URL",
+    "database_driver": "DATABASE_URL must use PostgreSQL with Psycopg 3",
+    "database_role": f"DATABASE_URL must use the dedicated {API_DATABASE_USER} role",
+    "production_cors": "Production CORS origins must be configured explicitly",
+}
+
+
+def _configuration_error(code: str) -> PydanticCustomError:
+    return PydanticCustomError(code, _CONFIGURATION_MESSAGES[code])
 
 
 class AppEnvironment(StrEnum):
@@ -36,10 +58,10 @@ def _parse_cors_origins(value: str) -> tuple[str, ...]:
     if raw.startswith("["):
         try:
             decoded = json.loads(raw)
-        except json.JSONDecodeError as exc:
-            raise ValueError("CORS_ALLOWED_ORIGINS must be valid JSON or CSV") from exc
+        except json.JSONDecodeError:
+            raise _configuration_error("cors_format") from None
         if not isinstance(decoded, list):
-            raise ValueError("CORS_ALLOWED_ORIGINS JSON must be a list")
+            raise _configuration_error("cors_list")
         candidates = [str(item) for item in decoded]
     else:
         candidates = raw.split(",")
@@ -50,16 +72,19 @@ def _parse_cors_origins(value: str) -> tuple[str, ...]:
         if not origin:
             continue
         if origin == "*":
-            raise ValueError("Wildcard CORS origins are not allowed")
-        parsed = urlparse(origin)
+            raise _configuration_error("cors_wildcard")
+        try:
+            parsed = urlparse(origin)
+        except ValueError:
+            raise _configuration_error("cors_origin") from None
         if parsed.scheme not in {"http", "https"} or not parsed.hostname:
-            raise ValueError(f"Invalid CORS origin: {origin}")
+            raise _configuration_error("cors_origin")
         if parsed.path not in {"", "/"} or parsed.query or parsed.fragment:
-            raise ValueError(f"CORS origins must not contain paths: {origin}")
+            raise _configuration_error("cors_components")
         origins.append(origin)
 
     if len(origins) != len(set(origins)):
-        raise ValueError("CORS origins must be unique")
+        raise _configuration_error("cors_duplicate")
     return tuple(origins)
 
 
@@ -99,6 +124,33 @@ class Settings(BaseSettings):
     cors_allowed_origins: str = ",".join(DEFAULT_CORS_ORIGINS)
     log_level: str = "INFO"
 
+    def __init__(self, **values: Any) -> None:
+        try:
+            super().__init__(**values)
+        except ValidationError as error:
+            # Pydantic's rendered errors, errors(), and json() expose different
+            # parts of the original input. Rebuild using only safe diagnostics.
+            safe_issues = []
+            for issue in error.errors(include_input=False, include_context=False):
+                code = issue["type"]
+                diagnostic = _CONFIGURATION_MESSAGES.get(code, f"Invalid setting ({code})")
+                safe_issues.append(
+                    {
+                        "type": PydanticCustomError(code, diagnostic),
+                        "loc": tuple(part for part in issue["loc"] if part in type(self).model_fields),
+                    }
+                )
+            safe_error = ValidationError.from_exception_data(
+                type(self).__name__, safe_issues, hide_input=True
+            )
+        except SettingsError:
+            safe_error = SettingsError("Unable to load API settings")
+        else:
+            return
+
+        # Raise outside the handler so the original exception is not chained.
+        raise safe_error
+
     @field_validator("database_url", mode="before")
     @classmethod
     def empty_database_url_is_none(cls, value: object) -> object:
@@ -110,7 +162,7 @@ class Settings(BaseSettings):
     @classmethod
     def validate_api_prefix(cls, value: str) -> str:
         if not value.startswith("/") or value == "/" or value.endswith("/"):
-            raise ValueError("API_V1_PREFIX must start with one slash and have no trailing slash")
+            raise _configuration_error("api_prefix")
         return value
 
     @field_validator("cors_allowed_origins", mode="before")
@@ -131,31 +183,29 @@ class Settings(BaseSettings):
     def validate_log_level(cls, value: str) -> str:
         normalized = value.upper()
         if normalized not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
-            raise ValueError("LOG_LEVEL is invalid")
+            raise _configuration_error("log_level")
         return normalized
 
     @model_validator(mode="after")
     def validate_runtime_configuration(self) -> Settings:
         if self.app_env is AppEnvironment.PRODUCTION and self.database_url is None:
-            raise ValueError("DATABASE_URL is required in production")
+            raise _configuration_error("database_required")
 
         dsn = self.database_dsn
         if dsn is not None:
             try:
                 parsed = make_url(dsn.get_secret_value())
-            except ArgumentError as exc:
-                raise ValueError("DATABASE_URL is not a valid SQLAlchemy URL") from exc
+            except (ArgumentError, ValueError):
+                raise _configuration_error("database_url") from None
             if parsed.drivername not in {"postgresql", "postgresql+psycopg"}:
-                raise ValueError("DATABASE_URL must use PostgreSQL with Psycopg 3")
+                raise _configuration_error("database_driver")
             if parsed.username != API_DATABASE_USER:
-                raise ValueError(
-                    f"DATABASE_URL must use the dedicated {API_DATABASE_USER} role"
-                )
+                raise _configuration_error("database_role")
 
         if self.app_env is AppEnvironment.PRODUCTION:
             local_hosts = {"localhost", "127.0.0.1"}
             if any(urlparse(origin).hostname in local_hosts for origin in self.cors_origins):
-                raise ValueError("Production CORS origins must be configured explicitly")
+                raise _configuration_error("production_cors")
         return self
 
     @property
