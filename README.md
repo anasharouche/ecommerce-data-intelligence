@@ -4,9 +4,9 @@
 
 This portfolio project turns the public Brazilian Olist e-commerce dataset into a documented data intelligence platform: raw CSV files are profiled, transformed into typed Parquet datasets, loaded into a PostgreSQL dimensional warehouse, exposed through validated SQL views, Power BI dashboards, and a React interface backed by read-only FastAPI endpoints, and used in an experimental delivery-delay modeling study.
 
-Phases 1 through 5 are complete and published. Phase 6.1 architecture, Phase 6.2 backend foundation, Phase 6.3 Analytics API, and Phase 6.4 Historical ML Insights API are complete and published. The clean committed-tree API reproduction, minimal Python 3.12.10 environment, and snapshot portability gates passed for Phase 6.4 Commit B. The Machine Learning candidate did not demonstrate sufficient generalization and is **not ready for production**. The React interface is implemented locally, with five Analytics pages, Historical ML Insights, and System Status. Phase 7.8 passed local acceptance. Phase 7 has not been published to GitHub. **Public deployment is not approved.** Orchestration and monitoring remain future work.
+Phases 1 through 5 are complete and published. Phase 6.1 architecture, Phase 6.2 backend foundation, Phase 6.3 Analytics API, and Phase 6.4 Historical ML Insights API are complete and published. The clean committed-tree API reproduction, minimal Python 3.12.10 environment, and snapshot portability gates passed for Phase 6.4 Commit B. The Machine Learning candidate did not demonstrate sufficient generalization and is **not ready for production**. The React interface is implemented locally, with five Analytics pages, Historical ML Insights, and System Status. Phase 7.8 passed local acceptance. Phase 7 was completed and published on GitHub on December 22, 2026, at commit `1a5e2e91bf225cf835a078ae2b8a7b2f596eb03b`. **Public deployment is not approved.** Orchestration and monitoring remain future work.
 
-For the local candidate, start with the [seven application pages](#phase-7--react-application), [API setup](#9-run-the-local-read-only-apis) and [frontend setup](#10-run-the-local-frontend). The published branch covers the earlier phases. Running the frontend requires a local revision that includes Phase 7.
+To run the application locally, start with the [seven application pages](#phase-7--react-application), [API setup](#9-run-the-local-read-only-apis) and [frontend setup](#10-run-the-local-frontend). The `main` branch includes all seven pages.
 
 ## Table of Contents
 
@@ -140,7 +140,7 @@ Important source-data characteristics include missing delivery timestamps, spars
 | Phase 6.2 | FastAPI Backend Foundation | Completed | [Foundation report](docs/PHASE_6_2_BACKEND_FOUNDATION.md) |
 | Phase 6.3 | Read-Only Analytics API | Completed, validated, and published | [Analytics API validation](docs/PHASE_6_3_API_VALIDATION.md) |
 | Phase 6.4 | Historical ML Insights API | Completed, validated, and published | [ML Insights API report](docs/PHASE_6_4_ML_INSIGHTS_API.md) |
-| Phase 7 | React Dashboard | Implemented and accepted locally, unpublished | [Run the local frontend](#10-run-the-local-frontend) |
+| Phase 7 | React Dashboard | Validated locally and published on GitHub | [Run the local frontend](#10-run-the-local-frontend) |
 | Phase 8 | Orchestration & Monitoring | Planned | — |
 
 ## Phase 1 — Data Exploration
@@ -458,7 +458,7 @@ Payment value is tracked separately from Total Sales. The project preserves this
 
 ## Getting Started
 
-The data pipeline runs manually in the order shown below. Run commands from the repository root unless a step specifies another directory. If the warehouse and views are already validated, start at step 9 with an active Python environment and the local Phase 7 revision. Cloning the published repository alone does not reproduce this candidate.
+The data pipeline runs manually in the order shown below. Run commands from the repository root unless a step specifies another directory. If the warehouse and views are already validated, start at step 9 with an active Python environment and a clone of the published `main` branch.
 
 ### 1. Prerequisites
 
@@ -667,7 +667,7 @@ To run the fixture-based browser suite, use `npm run e2e` from `frontend/` with 
 
 The local acceptance review confirmed loopback-only PostgreSQL listeners and authenticated read-only access to the seven approved views. The dedicated role retains the accepted local temporary-object privilege through `PUBLIC`. Configuration errors are sanitized to avoid exposing input values. Keep secrets out of browser configuration, logs and version control.
 
-Phase 7.8.B tested an isolated copy that included 20 then-uncommitted frontend paths. Reproduction from a clean checkout of the consolidated revision is pending. The shared chart chunk exceeded the indicative 500 kB build threshold (554.75 kB minified, 187.20 kB gzip). External network exposure, CORS and error correlation, recovery procedures and monitoring require a separate review before any public deployment decision.
+Phase 7.8.B tested an isolated copy that included 20 then-uncommitted frontend paths. Phase 7.9 verified a clean Git archive of the source release `1a5e2e9` (372 files, including 131 frontend files). All 193 Vitest tests passed in each of three complete runs (serial, two workers and default), and all 30 Chromium tests passed. The shared chart chunk exceeded the indicative 500 kB build threshold (554.75 kB minified, 187.20 kB gzip). External network exposure, CORS and error correlation, recovery procedures and monitoring require a separate review before any public deployment decision.
 
 ## Current Status & Roadmap
 
@@ -682,7 +682,7 @@ Phase 7.8.B tested an isolated copy that included 20 then-uncommitted frontend p
 | Phase 6.2 — Backend Foundation | Completed | FastAPI factory, configuration, lifecycle, health, errors, CORS, logging, and bounded database pool |
 | Phase 6.3 — Analytics API | Completed, validated, and published | Nine read-only Health and Analytics endpoints backed by seven validated views |
 | Phase 6.4 — Historical ML Insights API | Completed, validated, and published | Four read-only endpoints publishing a frozen historical JSON snapshot without inference |
-| Phase 7 — React Dashboard | Implemented and accepted locally, unpublished | Five Analytics pages, System Status, and Historical ML Insights |
+| Phase 7 — React Dashboard | Validated locally and published on GitHub | Five Analytics pages, System Status, and Historical ML Insights |
 | Phase 8 — Orchestration & Monitoring | Planned | Data orchestration, quality controls, and drift monitoring |
 
 Phase 5 completed a historical experiment. Its final decisions are **Experimental Evaluation — GO**, **Generalization — NO-GO**, and **Production Readiness — NO-GO**. The Historical ML Insights API and its React page display frozen aggregate evidence only. Inference and operational ML use are prohibited. PostgreSQL analytics and Power BI remain complementary analytical interfaces. Orchestration and monitoring remain future capabilities.

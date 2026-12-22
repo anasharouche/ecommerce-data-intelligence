@@ -1,6 +1,6 @@
 # Phase 7 — Interface analytique React et TypeScript
 
-**Acceptation locale acquise en 7.8.F.R2.** La Phase 7 reste locale, sans publication GitHub. Déploiement public **NOT APPROVED**.
+**Acceptation locale acquise en 7.8.F.R2.** La Phase 7 est terminée. Les 15 commits ont été publiés sur GitHub le 22 décembre 2026 à 18 h 12 min 26 s UTC, jusqu’au commit `1a5e2e91bf225cf835a078ae2b8a7b2f596eb03b`. Déploiement public **NOT APPROVED**.
 
 ## Table des matières
 
@@ -47,4 +47,4 @@ Le [routeur](../frontend/src/app/router.tsx) redirige `/` vers `/overview` et ch
 
 Les tests Vitest avec MSW isolent les réponses HTTP. Playwright vérifie les parcours dans Chromium, dont le clavier, les thèmes, les petits écrans et les contrôles Axe. Les essais sur API réelle complètent ces simulations. Les alternatives textuelles et tabulaires permettent de consulter les chiffres sans dépendre du graphique. La couverture ne constitue pas une certification WCAG.
 
-Suivre le [guide d’exploitation](PHASE_7_8_GUIDE_EXPLOITATION_LOCALE.md) pour préparer les services, limiter les origines autorisées et vérifier la construction. La [recette locale](PHASE_7_8_LOCAL_ACCEPTANCE.md) distingue les preuves historiques de la reproduction sur extraction propre encore à établir. La publication requiert une décision distincte. L’orchestration et la supervision de production restent hors périmètre.
+Suivre le [guide d’exploitation](PHASE_7_8_GUIDE_EXPLOITATION_LOCALE.md) pour préparer les services, limiter les origines autorisées et vérifier la construction. La [recette locale](PHASE_7_8_LOCAL_ACCEPTANCE.md) décrit la validation initiale du candidat et la vérification ultérieure de sa reproductibilité sur une archive Git propre. L’orchestration et la supervision de production restent hors périmètre.

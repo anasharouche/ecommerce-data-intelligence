@@ -44,7 +44,7 @@ L’observation hôte du 22 décembre 2026 a établi une écoute TCP 5432 limit�
 
 ## 4. Limites de livraison
 
-Les deux réserves de [7.5](PHASE_7_5_API_INTEGRATION.md) et la réserve ACL locale de 7.8.E sont closes. La validation du candidat depuis une extraction Git propre reste à effectuer. La reproductibilité antérieure de l’API 6.4 ne couvre pas l’ensemble de la Phase 7.
+Les deux réserves de [7.5](PHASE_7_5_API_INTEGRATION.md) et la réserve ACL locale de 7.8.E sont closes. À la clôture de 7.8, la reproduction sur une extraction Git propre restait à vérifier. La mission 7.9.E a validé l’extraction du commit source `1a5e2e9` et la mission 7.9.F.R1 a levé la réserve de stabilité de Vitest après trois exécutions complètes réussies (193 tests dans 21 fichiers à chaque exécution). La reproductibilité antérieure de l’API 6.4 ne couvre pas l’ensemble de la Phase 7.
 
 Le module graphique partagé mesuré lors de la recette représente 554,75 kB minifiés et 187,20 kB gzip. Son chargement différé limite les pages concernées. Le dépassement du seuil indicatif Vite de 500 kB reste documenté sans optimisation ni conclusion sur la latence utilisateur.
 
