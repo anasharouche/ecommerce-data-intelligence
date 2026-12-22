@@ -18,7 +18,7 @@ import {
 import { PageHeader } from '@/components/PageHeader'
 import { ScopeLabel } from '@/components/ScopeLabel'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { toChartNumber } from '@/lib/chart'
+import { formatCompactAxisValue, toChartNumber } from '@/lib/chart'
 import {
   formatAnalyticsPercentage,
   formatBrl,
@@ -117,19 +117,39 @@ export function OverviewPage() {
   )
   const categoryOption = useMemo<EChartsCoreOption>(
     () => ({
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-      grid: { left: 16, right: 16, top: 16, bottom: 16, containLabel: true },
-      xAxis: { type: 'value', name: 'BRL' },
-      yAxis: {
-        type: 'category',
-        inverse: true,
-        data: categoryRows.map((row) => row.category_name),
+      baseOption: {
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        grid: { left: 16, right: 16, top: 16, bottom: 16, containLabel: true },
+        xAxis: {
+          type: 'value',
+          name: 'BRL',
+          splitNumber: 4,
+          axisLabel: { formatter: formatCompactAxisValue, hideOverlap: true },
+        },
+        yAxis: {
+          type: 'category',
+          inverse: true,
+          data: categoryRows.map((row) => row.category_name),
+        },
+        series: [
+          {
+            name: 'Sales',
+            type: 'bar',
+            data: categoryRows.map((row) => toChartNumber(row.total_sales)),
+          },
+        ],
       },
-      series: [
+      media: [
         {
-          name: 'Sales',
-          type: 'bar',
-          data: categoryRows.map((row) => toChartNumber(row.total_sales)),
+          query: { maxWidth: 480 },
+          option: {
+            grid: { left: 8, right: 24, top: 16, bottom: 32, containLabel: true },
+            xAxis: {
+              splitNumber: 3,
+              nameGap: 8,
+              axisLabel: { formatter: formatCompactAxisValue, hideOverlap: true },
+            },
+          },
         },
       ],
     }),

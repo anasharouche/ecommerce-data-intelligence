@@ -27,3 +27,18 @@ export function escapeChartText(value: string): string {
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;')
 }
+
+export function formatCompactAxisValue(value: number): string {
+  const absolute = Math.abs(value)
+  if (absolute >= 1_000_000) {
+    return `${new Decimal(value).dividedBy(1_000_000).toDecimalPlaces(1)}M`
+  }
+  if (absolute >= 1_000) {
+    return `${new Decimal(value).dividedBy(1_000).toDecimalPlaces(1)}k`
+  }
+  return new Decimal(value).toDecimalPlaces(1).toString()
+}
+
+export function abbreviateChartIdentifier(value: string): string {
+  return value.length <= 12 ? value : `${value.slice(0, 6)}…${value.slice(-4)}`
+}

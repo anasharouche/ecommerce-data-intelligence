@@ -33,12 +33,34 @@ function installAnalyticsHandlers() {
     http.get(`${apiBase}/api/v1/analytics/sales/monthly`, () =>
       HttpResponse.json(analyticsFixtures.sales),
     ),
+    http.get(`${apiBase}/api/v1/analytics/delivery/monthly`, () =>
+      HttpResponse.json(analyticsFixtures.delivery),
+    ),
+    http.get(`${apiBase}/api/v1/analytics/reviews/monthly`, () =>
+      HttpResponse.json(analyticsFixtures.reviews),
+    ),
+    http.get(`${apiBase}/api/v1/analytics/delivery-satisfaction`, () =>
+      HttpResponse.json(analyticsFixtures.deliverySatisfaction),
+    ),
     http.get(`${apiBase}/api/v1/analytics/categories`, ({ request }) => {
       const url = new URL(request.url)
       return HttpResponse.json({
         data: [],
         meta: {
           ...analyticsFixtures.categories.meta,
+          limit: Number(url.searchParams.get('limit') ?? 20),
+          offset: Number(url.searchParams.get('offset') ?? 0),
+          sort_by: url.searchParams.get('sort_by') ?? 'total_sales',
+          sort_order: url.searchParams.get('sort_order') ?? 'desc',
+        },
+      })
+    }),
+    http.get(`${apiBase}/api/v1/analytics/sellers`, ({ request }) => {
+      const url = new URL(request.url)
+      return HttpResponse.json({
+        data: [],
+        meta: {
+          ...analyticsFixtures.sellers.meta,
           limit: Number(url.searchParams.get('limit') ?? 20),
           offset: Number(url.searchParams.get('offset') ?? 0),
           sort_by: url.searchParams.get('sort_by') ?? 'total_sales',
@@ -81,12 +103,7 @@ describe('application navigation', () => {
     expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
   })
 
-  it.each([
-    ['/sellers', 'Seller Analytics'],
-    ['/delivery', 'Delivery Analytics'],
-    ['/customers', 'Customer Experience'],
-    ['/ml-insights', 'Historical ML Insights'],
-  ])(
+  it.each([['/ml-insights', 'Historical ML Insights']])(
     'renders %s without fabricated Analytics metrics',
     async (path, title) => {
       if (path === '/ml-insights') installMlHandlers()
@@ -106,6 +123,9 @@ describe('application navigation', () => {
   it.each([
     ['/overview', 'Executive Overview'],
     ['/sales', 'Sales & Products'],
+    ['/sellers', 'Seller Analytics'],
+    ['/delivery', 'Delivery Analytics'],
+    ['/customers', 'Customer Experience'],
   ])('renders the implemented analytics page for %s', async (path, title) => {
     installAnalyticsHandlers()
     renderApp([path])

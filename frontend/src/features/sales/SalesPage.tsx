@@ -31,7 +31,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { toChartNumber } from '@/lib/chart'
+import { formatCompactAxisValue, toChartNumber } from '@/lib/chart'
 import type { CsvColumn } from '@/lib/csv'
 import { formatAnalyticsPercentage, formatBrl, formatMonthLabel } from '@/lib/format'
 
@@ -225,22 +225,34 @@ export function SalesPage() {
     ],
   }
   const orderOption: EChartsCoreOption = {
-    tooltip: { trigger: 'axis' },
-    legend: {},
-    grid: baseGrid,
-    xAxis: { type: 'category', data: monthLabels },
-    yAxis: { type: 'value', name: 'Orders' },
-    series: [
-      { name: 'Orders', type: 'bar', data: months.map((row) => row.total_orders) },
+    baseOption: {
+      tooltip: { trigger: 'axis' },
+      legend: {},
+      grid: baseGrid,
+      xAxis: { type: 'category', data: monthLabels },
+      yAxis: { type: 'value', name: 'Orders' },
+      series: [
+        { name: 'Orders', type: 'bar', data: months.map((row) => row.total_orders) },
+        {
+          name: 'Orders with items',
+          type: 'bar',
+          data: months.map((row) => row.orders_with_items),
+        },
+        {
+          name: 'Delivered',
+          type: 'bar',
+          data: months.map((row) => row.delivered_orders),
+        },
+      ],
+    },
+    media: [
       {
-        name: 'Orders with items',
-        type: 'bar',
-        data: months.map((row) => row.orders_with_items),
-      },
-      {
-        name: 'Delivered',
-        type: 'bar',
-        data: months.map((row) => row.delivered_orders),
+        query: { maxWidth: 480 },
+        option: {
+          legend: { left: 'center', bottom: 0, itemGap: 8, itemWidth: 18 },
+          grid: { left: 16, right: 16, top: 24, bottom: 88, containLabel: true },
+          xAxis: { axisLabel: { hideOverlap: true } },
+        },
       },
     ],
   }
@@ -285,21 +297,41 @@ export function SalesPage() {
     rows: readonly CategoryRow[],
     unit: 'BRL' | 'Items',
   ): EChartsCoreOption => ({
-    tooltip: { trigger: 'axis' },
-    grid: { left: 16, right: 16, top: 16, bottom: 16, containLabel: true },
-    xAxis: { type: 'value', name: unit },
-    yAxis: {
-      type: 'category',
-      inverse: true,
-      data: rows.map((row) => row.category_name),
+    baseOption: {
+      tooltip: { trigger: 'axis' },
+      grid: { left: 16, right: 16, top: 16, bottom: 16, containLabel: true },
+      xAxis: {
+        type: 'value',
+        name: unit,
+        splitNumber: 4,
+        axisLabel: { formatter: formatCompactAxisValue, hideOverlap: true },
+      },
+      yAxis: {
+        type: 'category',
+        inverse: true,
+        data: rows.map((row) => row.category_name),
+      },
+      series: [
+        {
+          name: unit === 'BRL' ? 'Sales' : 'Items sold',
+          type: 'bar',
+          data: rows.map((row) =>
+            unit === 'BRL' ? toChartNumber(row.total_sales) : row.items_sold,
+          ),
+        },
+      ],
     },
-    series: [
+    media: [
       {
-        name: unit === 'BRL' ? 'Sales' : 'Items sold',
-        type: 'bar',
-        data: rows.map((row) =>
-          unit === 'BRL' ? toChartNumber(row.total_sales) : row.items_sold,
-        ),
+        query: { maxWidth: 480 },
+        option: {
+          grid: { left: 8, right: 24, top: 16, bottom: 32, containLabel: true },
+          xAxis: {
+            splitNumber: 3,
+            nameGap: 8,
+            axisLabel: { formatter: formatCompactAxisValue, hideOverlap: true },
+          },
+        },
       },
     ],
   })

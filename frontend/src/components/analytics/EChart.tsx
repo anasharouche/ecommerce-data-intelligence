@@ -4,6 +4,7 @@ import {
   DatasetComponent,
   GridComponent,
   LegendComponent,
+  TimelineComponent,
   TooltipComponent,
 } from 'echarts/components'
 import {
@@ -24,6 +25,7 @@ registerEChartsModules([
   DatasetComponent,
   GridComponent,
   LegendComponent,
+  TimelineComponent,
   TooltipComponent,
   CanvasRenderer,
 ])
@@ -48,12 +50,29 @@ function guardedOption(
   const aria = isOptionRecord(input.aria) ? input.aria : {}
   const decal = isOptionRecord(aria.decal) ? aria.decal : {}
   const tooltip = isOptionRecord(input.tooltip) ? input.tooltip : {}
+  const baseOption = isOptionRecord(input.baseOption) ? input.baseOption : null
+  const baseTooltip = isOptionRecord(baseOption?.tooltip) ? baseOption.tooltip : {}
+  const baseAria = isOptionRecord(baseOption?.aria) ? baseOption.aria : {}
+  const baseDecal = isOptionRecord(baseAria.decal) ? baseAria.decal : {}
 
   return {
     ...input,
     animation: !reducedMotion,
     aria: { ...aria, enabled: true, decal: { ...decal, show: true } },
     tooltip: { ...tooltip, confine: true, renderMode: 'richText' },
+    ...(baseOption
+      ? {
+          baseOption: {
+            ...baseOption,
+            aria: {
+              ...baseAria,
+              enabled: true,
+              decal: { ...baseDecal, show: true },
+            },
+            tooltip: { ...baseTooltip, confine: true, renderMode: 'richText' },
+          },
+        }
+      : {}),
   } as EChartsCoreOption
 }
 

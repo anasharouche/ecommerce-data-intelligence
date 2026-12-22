@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import type { EChartsCoreOption } from 'echarts/core'
 import { StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -28,6 +29,7 @@ vi.mock('echarts/components', () => ({
   DatasetComponent: {},
   GridComponent: {},
   LegendComponent: {},
+  TimelineComponent: {},
   TooltipComponent: {},
 }))
 vi.mock('echarts/renderers', () => ({ CanvasRenderer: {} }))
@@ -40,7 +42,9 @@ const theme: ThemeContextValue = {
   setPreference: vi.fn(),
 }
 
-function renderChart(option = { series: [{ type: 'line', data: [1, 2] }] }) {
+function renderChart(
+  option: EChartsCoreOption = { series: [{ type: 'line', data: [1, 2] }] },
+) {
   return render(
     <ThemeContext.Provider value={theme}>
       <EChart
@@ -101,6 +105,26 @@ describe('EChart', () => {
     expect(screen.getByText('View chart data')).toBeInTheDocument()
     unmount()
     expect(mocks.chart.dispose).toHaveBeenCalledOnce()
+  })
+
+  it('preserves guarded exact tooltips inside responsive base options', () => {
+    renderChart({
+      baseOption: { tooltip: { trigger: 'axis' }, series: [] },
+      media: [{ query: { maxWidth: 480 }, option: { grid: { bottom: 88 } } }],
+    })
+    expect(mocks.chart.setOption).toHaveBeenCalledWith(
+      expect.objectContaining({
+        baseOption: expect.objectContaining({
+          aria: { enabled: true, decal: { show: true } },
+          tooltip: {
+            trigger: 'axis',
+            confine: true,
+            renderMode: 'richText',
+          },
+        }),
+      }),
+      { notMerge: true },
+    )
   })
 
   it('does not initialize a chart while its container has no positive dimensions', () => {

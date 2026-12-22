@@ -98,7 +98,7 @@ test('isolates route requests and exercises filters, server controls and CSV exp
   expect(path).not.toBeNull()
   const csv = readFileSync(path as string, 'utf8')
   expect(csv).toContain("'=formula-safe-export")
-  expect(csv).toContain('1100.123456790')
+  expect(csv).toContain('1200000.123456790')
 })
 
 test('passes representative keyboard, theme, Axe and responsive checks with screenshots', async ({

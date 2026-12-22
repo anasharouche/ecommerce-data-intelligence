@@ -68,13 +68,11 @@ test('serves all seven direct routes and redirects the root', async ({ page }) =
   const implementedRoutes = [
     ['/overview', 'Executive Overview'],
     ['/sales', 'Sales & Products'],
-  ] as const
-  const placeholderRoutes = [
     ['/sellers', 'Seller Analytics'],
     ['/delivery', 'Delivery Analytics'],
     ['/customers', 'Customer Experience'],
-    ['/ml-insights', 'Historical ML Insights'],
   ] as const
+  const placeholderRoutes = [['/ml-insights', 'Historical ML Insights']] as const
 
   await page.goto('/')
   await expect(page).toHaveURL(/\/overview$/)
